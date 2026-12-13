@@ -1,0 +1,6 @@
+{
+  "name": "Prediagnóstico | CREA Y MONETIZA",
+  "description": "Sistema inteligente de prediagnóstico y recomendación estratégica de los cinco pilares de CREA Y MONETIZA®.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
