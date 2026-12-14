@@ -155,8 +155,26 @@ async function syncContactToGHL({ contact, context, result, answers, answerSumma
       String(note?.body || note?.bodyText || '').includes(`Evaluación: ${assessmentId}`)
     );
     if (existingAssessmentNote) {
-      console.info(`[CRM_SYNC] stage=existing_note_reused assessment=${assessmentId}`);
-      return { status: 'synced', contactId, noteStatus: 'verified_existing', noteId: existingAssessmentNote.id };
+      const updateResponse = await fetch(`${notesUrl}/${existingAssessmentNote.id}`, {
+        method: 'PUT',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Version: '2021-07-28',
+          'Content-Type': 'application/json',
+          Accept: 'application/json'
+        },
+        body: JSON.stringify({
+          title: 'Prediagnóstico CREA Y MONETIZA',
+          body: noteBody,
+          pinned: true
+        })
+      });
+      if (!updateResponse.ok) {
+        console.error(`[CRM_SYNC] stage=existing_note_update_failed assessment=${assessmentId} http=${updateResponse.status}`);
+        return { status: 'partial', contactId, noteStatus: 'existing_note_update_failed', noteHttpStatus: updateResponse.status };
+      }
+      console.info(`[CRM_SYNC] stage=existing_note_updated assessment=${assessmentId}`);
+      return { status: 'synced', contactId, noteStatus: 'updated_existing', noteId: existingAssessmentNote.id };
     }
 
     const noteResponse = await fetch(notesUrl, {
