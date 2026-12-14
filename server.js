@@ -144,6 +144,7 @@ async function syncContactToGHL({ contact, context, result, answers, answerSumma
       const [lockRows] = await lockConnection.query('SELECT GET_LOCK(?, 10) AS acquired', [noteLockName]);
       if (Number(lockRows?.[0]?.acquired) !== 1) {
         console.warn(`[CRM_SYNC] stage=note_lock_unavailable assessment=${assessmentId}`);
+        lockConnection.release();
         return { status: 'partial', contactId, noteStatus: 'lock_unavailable' };
       }
     } catch (lockError) {
