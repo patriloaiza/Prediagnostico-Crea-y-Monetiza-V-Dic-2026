@@ -15,6 +15,10 @@ function App() {
   const [showResults, setShowResults] = useState(false)
   const [context, setContext] = useState({ name: '', email: '', profession: '', audience: '', businessModel: '', clientSituation: '', brand: '', role: '' })
   const [contextError, setContextError] = useState('')
+  const [consent, setConsent] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [saveError, setSaveError] = useState('')
+  const [assessmentId, setAssessmentId] = useState('')
   const bookingUrl = (import.meta as any).env?.VITE_BOOKING_URL ?? ''
   const result = useMemo(() => calculateResult(questions, answers), [answers])
   const answeredCount = Object.keys(answers).length
@@ -24,15 +28,46 @@ function App() {
   const secondary = result.secondary
 
   const choose = (optionId: string) => setAnswers(prev => ({ ...prev, [current.id]: optionId }))
-  const next = () => {
-    if (!selected) return
-    if (step === questions.length - 1) setShowResults(true)
-    else setStep(s => s + 1)
+  const next = async () => {
+    if (!selected || saving) return
+    if (step === questions.length - 1) {
+      setSaving(true)
+      setSaveError('')
+      try {
+        const response = await fetch('/api/assessments', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contact: { name: context.name, email: context.email },
+            answers,
+            result,
+            context: {
+              ...context,
+              dataProcessingConsent: consent,
+              consentAcceptedAt: new Date().toISOString()
+            }
+          })
+        })
+        const data = await response.json()
+        if (!response.ok) throw new Error(data.error || 'No fue posible guardar tu evaluación.')
+        setAssessmentId(data.id)
+        setShowResults(true)
+      } catch (error) {
+        setSaveError(error instanceof Error ? error.message : 'No fue posible guardar tu evaluación. Inténtalo de nuevo.')
+      } finally {
+        setSaving(false)
+      }
+    } else {
+      setStep(s => s + 1)
+    }
   }
   const restart = () => {
     setAnswers({})
     setStep(-2)
     setShowResults(false)
+    setAssessmentId('')
+    setSaveError('')
+    setSaving(false)
   }
 
   const profile = answers.Q1 === 'consolidated'
@@ -195,6 +230,7 @@ function App() {
         <div className="topbar-meta"><strong>CREA Y MONETIZA®</strong><span>Prediagnóstico estratégico</span></div>
       </header>
       <section className="results">
+        {assessmentId && <p className="save-note">Evaluación guardada · Referencia: {assessmentId}</p>}
         <div className="eyebrow"><Sparkles size={15}/> TU LECTURA ESTRATÉGICA</div>
         <h1>{context.name ? context.name + ', esto es lo que tus respuestas nos permiten comprender.' : 'Esto es lo que tus respuestas nos permiten comprender.'}</h1>
         <p className="lead">No es una etiqueta ni una evaluación de tu capacidad. Es una lectura inicial para reconocer dónde estás, qué necesita atención y cuál podría ser el primer paso.</p>
@@ -323,7 +359,7 @@ function App() {
         <div><span className="point-icon"><Sparkles size={20}/></span><div><strong>Una lectura psicológica y estratégica</strong><p>Reconoceremos posibles patrones, barreras y oportunidades sin etiquetarte.</p></div></div>
         <div><span className="point-icon"><Check size={20}/></span><div><strong>Una ruta de solución priorizada</strong><p>Comprenderás qué trabajar primero y qué puede venir después.</p></div></div>
       </div>
-      <div className="privacy-note">Versión de prueba: tus respuestas se procesan en esta sesión del navegador. No se envían a GHL, no se envían correos y no se guardan en un servidor.</div>
+      <div className="privacy-note">Al completar el ejercicio, tus respuestas y datos de contacto se enviarán al servidor para guardar tu evaluación. No se envían a GHL ni se envían correos en esta etapa.</div>
       <button className="button primary start" onClick={() => setStep(-1)}>Comenzar mi reflexión <ArrowRight size={17}/></button>
     </section> : step === -1 ? <section className="context-form">
       <div className="question-kicker">PASO INICIAL · CONTEXTO PROFESIONAL Y COMERCIAL</div>
@@ -340,8 +376,9 @@ function App() {
         <label>Tu cargo o rol (opcional)<input value={context.role} onChange={e=>setContext(v=>({...v,role:e.target.value}))} placeholder="Ej. Fundadora, terapeuta, consultor"/></label>
       </div>
       {contextError && <p className="context-error">{contextError}</p>}
-      <div className="question-nav"><button className="button secondary" onClick={()=>setStep(-2)}><ArrowLeft size={16}/> Anterior</button><button className="button primary" onClick={()=>{if(!context.name.trim()||!context.email.trim()||!context.profession.trim()||!context.audience.trim()||!context.businessModel||!context.clientSituation){setContextError('Completa nombre, correo, profesión, a quién ayudas, modelo comercial y situación con clientes para continuar.');return} if(!isValidEmail(context.email)){setContextError('Revisa el formato del correo electrónico.');return} setContextError('');setStep(0)}}>Continuar a las 14 preguntas <ArrowRight size={16}/></button></div>
-      <p className="save-note">En esta prueba no se transmite ni almacena esta información. La conexión con GHL se implementará en una etapa posterior.</p>
+      <div className="question-nav"><button className="button secondary" onClick={()=>setStep(-2)}><ArrowLeft size={16}/> Anterior</button><button className="button primary" onClick={()=>{if(!context.name.trim()||!context.email.trim()||!context.profession.trim()||!context.audience.trim()||!context.businessModel||!context.clientSituation){setContextError('Completa nombre, correo, profesión, a quién ayudas, modelo comercial y situación con clientes para continuar.');return} if(!isValidEmail(context.email)){setContextError('Revisa el formato del correo electrónico.');return} if(!consent){setContextError('Debes autorizar el tratamiento de tus datos para guardar y generar tu evaluación.');return} setContextError('');setStep(0)}}>Continuar a las 14 preguntas <ArrowRight size={16}/></button></div>
+      <label className="consent-row"><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)}/> Autorizo el tratamiento de los datos que proporciono para elaborar, guardar y revisar mi prediagnóstico estratégico.</label>
+      <p className="save-note">Tus datos se guardarán en el servidor de esta aplicación. La integración con GHL se implementará en una etapa posterior.</p>
     </section> : <section className="questionnaire">
       <div className="progress-meta"><span>PREGUNTA {step + 1} DE {questions.length}</span><span>{Math.round((answeredCount / questions.length) * 100)}% completado</span></div>
       <div className="progress-track"><div className="progress-fill" style={{ width: ((step + 1) / questions.length * 100) + '%' }}/></div>
@@ -360,9 +397,10 @@ function App() {
       </div>
       <div className="question-nav">
         <button className="button secondary" onClick={() => setStep(s => Math.max(-1, s - 1))}><ArrowLeft size={16}/> Anterior</button>
-        <button className="button primary" disabled={!selected} onClick={next}>{step === questions.length - 1 ? 'Ver mi lectura' : 'Continuar'} <ArrowRight size={16}/></button>
+        <button className="button primary" disabled={!selected || saving} onClick={next}>{saving ? 'Guardando evaluación…' : step === questions.length - 1 ? 'Ver mi lectura' : 'Continuar'} <ArrowRight size={16}/></button>
       </div>
-      <p className="save-note">Tus respuestas permanecen en esta sesión del navegador y no se envían a terceros.</p>
+      {saveError && <p className="context-error" role="alert">{saveError}</p>}
+      <p className="save-note">Al finalizar, tus respuestas se guardarán de forma segura en el servidor para generar tu lectura.</p>
     </section>}
     <footer>PATRICIA LOAIZA · CREA Y MONETIZA® · Tu experiencia. Tu método. Tu legado.</footer>
   </main>
