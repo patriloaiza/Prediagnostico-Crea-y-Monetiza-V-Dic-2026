@@ -19,6 +19,7 @@ function App() {
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState('')
   const [assessmentId, setAssessmentId] = useState('')
+  const [crmSync, setCrmSync] = useState('')
   useEffect(() => {
     const match = window.location.pathname.match(/^\/resultado\/([0-9a-f-]{36})$/i)
     if (!match) return
@@ -70,6 +71,7 @@ function App() {
         const data = await response.json()
         if (!response.ok) throw new Error(data.error || 'No fue posible guardar tu evaluación.')
         setAssessmentId(data.id)
+        setCrmSync(data.crmSync || 'unknown')
         window.history.replaceState({}, '', data.resultUrl || `/resultado/${data.id}`)
         setShowResults(true)
       } catch (error) {
@@ -86,6 +88,7 @@ function App() {
     setStep(-2)
     setShowResults(false)
     setAssessmentId('')
+    setCrmSync('')
     setSaveError('')
     setSaving(false)
   }
@@ -251,6 +254,7 @@ function App() {
       </header>
       <section className="results">
         {assessmentId && <p className="save-note">Evaluación guardada · Referencia: {assessmentId}</p>}
+        {crmSync && <div role="status" aria-live="polite" style={{ margin: '12px 0 20px', padding: '14px 16px', border: '1px solid #ddd', background: '#fafafa', fontSize: '12px', lineHeight: 1.7 }}><strong>Estado de conexión con GoHighLevel:</strong> {crmSync === 'synced' ? 'Contacto y nota creados correctamente.' : crmSync === 'partial' ? 'El contacto se creó, pero no se pudo confirmar la creación de la nota.' : crmSync === 'failed' ? 'No se pudo completar la sincronización con GoHighLevel. La evaluación sí quedó guardada.' : crmSync === 'not_configured' ? 'La conexión con GoHighLevel no está configurada en el servidor.' : 'No fue posible confirmar el estado de la sincronización.'}</div>}
         <div className="eyebrow"><Sparkles size={15}/> TU LECTURA ESTRATÉGICA</div>
         <h1>{context.name ? context.name + ', esto es lo que tus respuestas nos permiten comprender.' : 'Esto es lo que tus respuestas nos permiten comprender.'}</h1>
         <p className="lead">No es una etiqueta ni una evaluación de tu capacidad. Es una lectura inicial para reconocer dónde estás, qué necesita atención y cuál podría ser el primer paso.</p>
@@ -379,7 +383,7 @@ function App() {
         <div><span className="point-icon"><Sparkles size={20}/></span><div><strong>Una lectura psicológica y estratégica</strong><p>Reconoceremos posibles patrones, barreras y oportunidades sin etiquetarte.</p></div></div>
         <div><span className="point-icon"><Check size={20}/></span><div><strong>Una ruta de solución priorizada</strong><p>Comprenderás qué trabajar primero y qué puede venir después.</p></div></div>
       </div>
-      <div className="privacy-note">Al completar el ejercicio, tus respuestas y datos de contacto se enviarán al servidor para guardar tu evaluación. No se envían a GHL ni se envían correos en esta etapa.</div>
+      <div className="privacy-note">Al completar el ejercicio, tus respuestas y datos de contacto se enviarán al servidor para guardar tu evaluación y registrar tu contacto y resultado en GoHighLevel.</div>
       <button className="button primary start" onClick={() => setStep(-1)}>Comenzar mi reflexión <ArrowRight size={17}/></button>
     </section> : step === -1 ? <section className="context-form">
       <div className="question-kicker">PASO INICIAL · CONTEXTO PROFESIONAL Y COMERCIAL</div>
@@ -398,7 +402,7 @@ function App() {
       {contextError && <p className="context-error">{contextError}</p>}
       <div className="question-nav"><button className="button secondary" onClick={()=>setStep(-2)}><ArrowLeft size={16}/> Anterior</button><button className="button primary" onClick={()=>{if(!context.name.trim()||!context.email.trim()||!context.profession.trim()||!context.audience.trim()||!context.businessModel||!context.clientSituation){setContextError('Completa nombre, correo, profesión, a quién ayudas, modelo comercial y situación con clientes para continuar.');return} if(!isValidEmail(context.email)){setContextError('Revisa el formato del correo electrónico.');return} if(!consent){setContextError('Debes autorizar el tratamiento de tus datos para guardar y generar tu evaluación.');return} setContextError('');setStep(0)}}>Continuar a las 14 preguntas <ArrowRight size={16}/></button></div>
       <label className="consent-row"><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)}/> Autorizo el tratamiento de los datos que proporciono para elaborar, guardar y revisar mi prediagnóstico estratégico.</label>
-      <p className="save-note">Tus datos se guardarán en el servidor de esta aplicación. La integración con GHL se implementará en una etapa posterior.</p>
+      <p className="save-note">Tus datos se guardarán en el servidor y se enviarán a GoHighLevel para registrar el contacto y el resultado del prediagnóstico.</p>
     </section> : <section className="questionnaire">
       <div className="progress-meta"><span>PREGUNTA {step + 1} DE {questions.length}</span><span>{Math.round((answeredCount / questions.length) * 100)}% completado</span></div>
       <div className="progress-track"><div className="progress-fill" style={{ width: ((step + 1) / questions.length * 100) + '%' }}/></div>
