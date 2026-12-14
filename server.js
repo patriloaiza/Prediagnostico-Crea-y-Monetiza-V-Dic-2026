@@ -44,7 +44,10 @@ app.get('/api/health', async (_req, res) => {
 async function syncContactToGHL({ contact, context, result, answers, answerSummary, assessmentId }) {
   const token = process.env.GHL_PRIVATE_INTEGRATION_TOKEN;
   const locationId = process.env.GHL_LOCATION_ID;
-  if (!token || !locationId) return { status: 'not_configured' };
+  if (!token || !locationId) {
+    console.info('[CRM_SYNC] status=not_configured');
+    return { status: 'not_configured' };
+  }
 
   const fullName = String(contact?.name || context?.name || '').trim();
   const parts = fullName.split(/\s+/).filter(Boolean);
@@ -65,6 +68,7 @@ async function syncContactToGHL({ contact, context, result, answers, answerSumma
     tags
   };
 
+  console.info(`[CRM_SYNC] stage=contact_upsert_started assessment=${assessmentId}`);
   const response = await fetch('https://services.leadconnectorhq.com/contacts/upsert', {
     method: 'POST',
     headers: {
@@ -78,11 +82,16 @@ async function syncContactToGHL({ contact, context, result, answers, answerSumma
 
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
-    console.error('GHL contact sync failed:', response.status, data?.message || data?.error || 'Unknown error');
+    console.error(`[CRM_SYNC] stage=contact_upsert_failed assessment=${assessmentId} http=${response.status}`);
     return { status: 'failed' };
   }
 
   const contactId = data?.contact?.id || data?.id || null;
+  if (!contactId) {
+    console.error(`[CRM_SYNC] stage=contact_upsert_failed assessment=${assessmentId} reason=missing_contact_id`);
+    return { status: 'failed' };
+  }
+  console.info(`[CRM_SYNC] stage=contact_upsert_succeeded assessment=${assessmentId}`);
   if (contactId) {
     const contextLines = [
       ['Profesión', context?.profession],
@@ -131,9 +140,10 @@ async function syncContactToGHL({ contact, context, result, answers, answerSumma
 
     if (!noteResponse.ok) {
       const noteError = await noteResponse.json().catch(() => ({}));
-      console.error('GHL note sync failed:', noteResponse.status, noteError?.message || noteError?.error || 'Unknown error');
+      console.error(`[CRM_SYNC] stage=note_create_failed assessment=${assessmentId} http=${noteResponse.status}`);
       return { status: 'partial', contactId };
     }
+    console.info(`[CRM_SYNC] stage=note_create_succeeded assessment=${assessmentId}`);
   }
 
   return { status: 'synced', contactId };
@@ -169,10 +179,12 @@ app.post('/api/assessments', async (req, res) => {
         JSON.stringify(context || {})
       ]
     );
+    console.info(`[ASSESSMENT] stage=database_save_succeeded assessment=${assessmentId}`);
     const ghlSync = await syncContactToGHL({ contact, context, result, answers, answerSummary, assessmentId }).catch(error => {
-      console.error('GHL contact sync error:', error.message);
+      console.error(`[CRM_SYNC] stage=unexpected_error assessment=${assessmentId} error_type=${error?.name || 'Error'}`);
       return { status: 'failed' };
     });
+    console.info(`[CRM_SYNC] stage=completed assessment=${assessmentId} status=${ghlSync.status}`);
 
     res.status(201).json({
       id: assessmentId,
