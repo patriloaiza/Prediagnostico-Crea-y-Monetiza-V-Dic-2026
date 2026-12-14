@@ -135,6 +135,23 @@ async function syncContactToGHL({ contact, context, result, answers, answerSumma
       ...(readableAnswers.length ? readableAnswers : ['No se encontraron respuestas.'])
     ].join('\n');
 
+    // Serialize note synchronization per assessment across concurrent requests.
+    // MySQL named locks are connection-scoped, so keep one dedicated connection
+    // for the full read/update-or-create sequence.
+    const lockConnection = await (await getPool()).getConnection();
+    const noteLockName = `cm-note-${assessmentId}`;
+    try {
+      const [lockRows] = await lockConnection.query('SELECT GET_LOCK(?, 10) AS acquired', [noteLockName]);
+      if (Number(lockRows?.[0]?.acquired) !== 1) {
+        console.warn(`[CRM_SYNC] stage=note_lock_unavailable assessment=${assessmentId}`);
+        return { status: 'partial', contactId, noteStatus: 'lock_unavailable' };
+      }
+    } catch (lockError) {
+      lockConnection.release();
+      throw lockError;
+    }
+
+    try {
     const notesUrl = `https://services.leadconnectorhq.com/contacts/${contactId}/notes`;
     const existingNotesResponse = await fetch(notesUrl, {
       method: 'GET',
@@ -230,6 +247,15 @@ async function syncContactToGHL({ contact, context, result, answers, answerSumma
     }
     console.info(`[CRM_SYNC] stage=note_create_verified assessment=${assessmentId}`);
     return { status: 'synced', contactId, noteStatus: 'verified' };
+    } finally {
+      try {
+        await lockConnection.query('SELECT RELEASE_LOCK(?)', [noteLockName]);
+      } catch (releaseError) {
+        console.error(`[CRM_SYNC] stage=note_lock_release_failed assessment=${assessmentId} error_type=${releaseError?.name || 'Error'}`);
+      } finally {
+        lockConnection.release();
+      }
+    }
   }
 
   return { status: 'failed' };
