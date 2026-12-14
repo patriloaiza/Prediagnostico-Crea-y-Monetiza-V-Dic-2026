@@ -41,6 +41,53 @@ app.get('/api/health', async (_req, res) => {
   }
 });
 
+async function syncContactToGHL({ contact, context, result }) {
+  const token = process.env.GHL_PRIVATE_INTEGRATION_TOKEN;
+  const locationId = process.env.GHL_LOCATION_ID;
+  if (!token || !locationId) return { status: 'not_configured' };
+
+  const fullName = String(contact?.name || context?.name || '').trim();
+  const parts = fullName.split(/\\s+/).filter(Boolean);
+  const primary = result?.primary || 'unknown';
+  const secondary = result?.secondary || 'none';
+  const tags = [
+    'prediagnostico-crea-y-monetiza',
+    `pilar-principal-${String(primary).toLowerCase()}`,
+    `pilar-secundario-${String(secondary).toLowerCase()}`
+  ];
+
+  const payload = {
+    locationId,
+    email: String(contact?.email || context?.email || '').trim().toLowerCase(),
+    firstName: parts[0] || 'Contacto',
+    lastName: parts.slice(1).join(' '),
+    source: 'Prediagnóstico CREA Y MONETIZA',
+    tags
+  };
+
+  const response = await fetch('https://services.leadconnectorhq.com/contacts/upsert', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      Version: '2021-07-28',
+      'Content-Type': 'application/json',
+      Accept: 'application/json'
+    },
+    body: JSON.stringify(payload)
+  });
+
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    console.error('GHL contact sync failed:', response.status, data?.message || data?.error || 'Unknown error');
+    return { status: 'failed' };
+  }
+
+  return {
+    status: 'synced',
+    contactId: data?.contact?.id || data?.id || null
+  };
+}
+
 app.post('/api/assessments', async (req, res) => {
   const { contact, answers, result, context } = req.body || {};
   const email = contact?.email || context?.email;
@@ -71,9 +118,15 @@ app.post('/api/assessments', async (req, res) => {
         JSON.stringify(context || {})
       ]
     );
+    const ghlSync = await syncContactToGHL({ contact, context, result }).catch(error => {
+      console.error('GHL contact sync error:', error.message);
+      return { status: 'failed' };
+    });
+
     res.status(201).json({
       id: assessmentId,
-      resultUrl: `${process.env.APP_URL || ''}/resultado/${assessmentId}`
+      resultUrl: `${process.env.APP_URL || ''}/resultado/${assessmentId}`,
+      crmSync: ghlSync.status
     });
   } catch (error) {
     console.error('Assessment persistence failed:', error.message);
