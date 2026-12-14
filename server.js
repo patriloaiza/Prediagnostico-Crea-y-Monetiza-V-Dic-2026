@@ -138,12 +138,41 @@ async function syncContactToGHL({ contact, context, result, answers, answerSumma
       })
     });
 
+    const noteData = await noteResponse.json().catch(() => ({}));
     if (!noteResponse.ok) {
       console.error(`[CRM_SYNC] stage=note_create_failed assessment=${assessmentId} http=${noteResponse.status}`);
-      return { status: 'partial', contactId };
+      return { status: 'partial', contactId, noteStatus: 'create_failed', httpStatus: noteResponse.status };
     }
-    console.info(`[CRM_SYNC] stage=note_create_succeeded assessment=${assessmentId}`);
-  }
+
+    const noteId = noteData?.note?.id || noteData?.id || null;
+    console.info(`[CRM_SYNC] stage=note_create_response_ok assessment=${assessmentId} http=${noteResponse.status} note_id_present=${Boolean(noteId)}`);
+
+    const verifyResponse = await fetch(`https://services.leadconnectorhq.com/contacts/${contactId}/notes`, {
+      method: 'GET',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Version: '2021-07-28',
+        Accept: 'application/json'
+      }
+    });
+
+    if (!verifyResponse.ok) {
+      console.error(`[CRM_SYNC] stage=note_verify_failed assessment=${assessmentId} http=${verifyResponse.status}`);
+      return { status: 'partial', contactId, noteStatus: 'created_unverified', noteHttpStatus: noteResponse.status, verifyHttpStatus: verifyResponse.status };
+    }
+
+    const verifyData = await verifyResponse.json().catch(() => ({}));
+    const notes = Array.isArray(verifyData?.notes) ? verifyData.notes : [];
+    const noteVerified = noteId
+      ? notes.some(note => note?.id === noteId)
+      : notes.some(note => note?.title === 'Prediagnóstico CREA Y MONETIZA' && String(note?.body || '').includes(assessmentId));
+
+    if (!noteVerified) {
+      console.error(`[CRM_SYNC] stage=note_not_found_after_create assessment=${assessmentId} http=${verifyResponse.status}`);
+      return { status: 'partial', contactId, noteStatus: 'not_found_after_create', noteHttpStatus: noteResponse.status, verifyHttpStatus: verifyResponse.status };
+    }
+    console.info(`[CRM_SYNC] stage=note_create_verified assessment=${assessmentId}`);
+    return { status: 'synced', contactId, noteStatus: 'verified' };
 
   return { status: 'synced', contactId };
 }
@@ -221,7 +250,7 @@ app.post('/api/diagnostics/ghl/:id', async (req, res) => {
     console.info(`[CRM_DIAGNOSTIC] stage=replay_started assessment=${row.id}`);
     const sync = await syncContactToGHL({ contact, context, result, answers, assessmentId: row.id });
     console.info(`[CRM_DIAGNOSTIC] stage=replay_completed assessment=${row.id} status=${sync.status}`);
-    return res.json({ assessmentId: row.id, database: 'found', crmSync: sync.status });
+    return res.json({ assessmentId: row.id, database: 'found', crmSync: sync.status, contactId: sync.contactId || null, noteStatus: sync.noteStatus || 'not_reported', noteHttpStatus: sync.noteHttpStatus || null, verifyHttpStatus: sync.verifyHttpStatus || null });
   } catch (error) {
     console.error(`[CRM_DIAGNOSTIC] stage=replay_error assessment=${req.params.id} error_type=${error?.name || 'Error'}`);
     return res.status(503).json({ error: 'The diagnostic could not be completed.' });
