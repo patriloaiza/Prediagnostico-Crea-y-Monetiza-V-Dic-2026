@@ -7,7 +7,8 @@
     "dev": "vite --port=3000 --host=0.0.0.0",
     "build": "vite build",
     "preview": "vite preview",
-    "clean": "rm -rf dist server.js",
+    "clean": "rm -rf dist",
+    "start": "node server.js",
     "lint": "tsc --noEmit"
   },
   "dependencies": {
@@ -19,6 +20,7 @@
     "react-dom": "^19.0.1",
     "vite": "^8.3.0",
     "express": "^4.21.2",
+    "mysql2": "^3.14.5",
     "dotenv": "^17.2.3",
     "motion": "^12.23.24"
   },
