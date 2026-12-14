@@ -29,6 +29,7 @@ function App() {
         setAnswers(data.answers || {})
         setContext(data.context || { name: '', email: '', profession: '', audience: '', businessModel: '', clientSituation: '', brand: '', role: '' })
         setAssessmentId(data.id)
+        if (data.resultUrl) window.history.replaceState({}, '', data.resultUrl)
         setShowResults(true)
       })
       .catch(error => setSaveError(error instanceof Error ? error.message : 'No fue posible recuperar la evaluación.'))
