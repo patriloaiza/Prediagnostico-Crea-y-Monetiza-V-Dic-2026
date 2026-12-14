@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { ArrowLeft, ArrowRight, Check, ClipboardList, RotateCcw, Sparkles, Target, Eye, Layers3, AlertCircle, ShieldCheck } from 'lucide-react'
 import { questions } from './data/questions'
 import { calculateResult, pillarInfo } from './engine'
@@ -19,6 +19,20 @@ function App() {
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState('')
   const [assessmentId, setAssessmentId] = useState('')
+  useEffect(() => {
+    const match = window.location.pathname.match(/^\/resultado\/([0-9a-f-]{36})$/i)
+    if (!match) return
+    fetch(`/api/assessments/${match[1]}`)
+      .then(async response => {
+        const data = await response.json()
+        if (!response.ok) throw new Error(data.error || 'No fue posible recuperar la evaluación.')
+        setAnswers(data.answers || {})
+        setContext(data.context || { name: '', email: '', profession: '', audience: '', businessModel: '', clientSituation: '', brand: '', role: '' })
+        setAssessmentId(data.id)
+        setShowResults(true)
+      })
+      .catch(error => setSaveError(error instanceof Error ? error.message : 'No fue posible recuperar la evaluación.'))
+  }, [])
   const bookingUrl = (import.meta as any).env?.VITE_BOOKING_URL ?? ''
   const result = useMemo(() => calculateResult(questions, answers), [answers])
   const answeredCount = Object.keys(answers).length
