@@ -41,13 +41,13 @@ app.get('/api/health', async (_req, res) => {
   }
 });
 
-async function syncContactToGHL({ contact, context, result }) {
+async function syncContactToGHL({ contact, context, result, answers, assessmentId }) {
   const token = process.env.GHL_PRIVATE_INTEGRATION_TOKEN;
   const locationId = process.env.GHL_LOCATION_ID;
   if (!token || !locationId) return { status: 'not_configured' };
 
   const fullName = String(contact?.name || context?.name || '').trim();
-  const parts = fullName.split(/\\s+/).filter(Boolean);
+  const parts = fullName.split(/\s+/).filter(Boolean);
   const primary = result?.primary || 'unknown';
   const secondary = result?.secondary || 'none';
   const tags = [
@@ -82,10 +82,59 @@ async function syncContactToGHL({ contact, context, result }) {
     return { status: 'failed' };
   }
 
-  return {
-    status: 'synced',
-    contactId: data?.contact?.id || data?.id || null
-  };
+  const contactId = data?.contact?.id || data?.id || null;
+  if (contactId) {
+    const contextLines = [
+      ['Profesión', context?.profession],
+      ['Audiencia', context?.audience],
+      ['Modelo de negocio', context?.businessModel],
+      ['Situación actual', context?.clientSituation],
+      ['Marca', context?.brand],
+      ['Rol', context?.role]
+    ].filter(([, value]) => value).map(([label, value]) => `${label}: ${String(value)}`);
+
+    const scoreLines = Array.isArray(result?.scores)
+      ? result.scores.map(item => `${item.pillar}: ${item.score}`)
+      : [];
+
+    const noteBody = [
+      'Prediagnóstico CREA Y MONETIZA - Registro automático',
+      `Evaluación: ${assessmentId || 'No disponible'}`,
+      `Pilar principal: ${primary}`,
+      `Pilar secundario: ${secondary}`,
+      `Confianza: ${result?.confidence || 'No disponible'}`,
+      `Puntajes: ${scoreLines.join(' | ') || 'No disponibles'}`,
+      '',
+      'Contexto profesional:',
+      ...(contextLines.length ? contextLines : ['No se proporcionó contexto adicional.']),
+      '',
+      'Respuestas (códigos de opción por pregunta):',
+      JSON.stringify(answers || {})
+    ].join('\\n');
+
+    const noteResponse = await fetch(`https://services.leadconnectorhq.com/contacts/${contactId}/notes`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Version: '2021-07-28',
+        'Content-Type': 'application/json',
+        Accept: 'application/json'
+      },
+      body: JSON.stringify({
+        title: 'Prediagnóstico CREA Y MONETIZA',
+        body: noteBody,
+        pinned: true
+      })
+    });
+
+    if (!noteResponse.ok) {
+      const noteError = await noteResponse.json().catch(() => ({}));
+      console.error('GHL note sync failed:', noteResponse.status, noteError?.message || noteError?.error || 'Unknown error');
+      return { status: 'partial', contactId };
+    }
+  }
+
+  return { status: 'synced', contactId };
 }
 
 app.post('/api/assessments', async (req, res) => {
@@ -118,7 +167,7 @@ app.post('/api/assessments', async (req, res) => {
         JSON.stringify(context || {})
       ]
     );
-    const ghlSync = await syncContactToGHL({ contact, context, result }).catch(error => {
+    const ghlSync = await syncContactToGHL({ contact, context, result, answers, assessmentId }).catch(error => {
       console.error('GHL contact sync error:', error.message);
       return { status: 'failed' };
     });
