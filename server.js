@@ -1,7 +1,7 @@
 import express from 'express';
 import dotenv from 'dotenv';
 import mysql from 'mysql2/promise';
-import { randomUUID } from 'node:crypto';
+import { randomUUID, timingSafeEqual } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -193,6 +193,38 @@ app.post('/api/assessments', async (req, res) => {
   } catch (error) {
     console.error('Assessment persistence failed:', error.message);
     res.status(503).json({ error: 'The assessment could not be saved. Please try again.' });
+  }
+});
+
+app.post('/api/diagnostics/ghl/:id', async (req, res) => {
+  const configuredSecret = process.env.DIAGNOSTIC_SECRET || '';
+  const suppliedSecret = String(req.get('x-diagnostic-key') || '');
+  const expected = Buffer.from(configuredSecret);
+  const supplied = Buffer.from(suppliedSecret);
+  const authorized = expected.length >= 32 && expected.length === supplied.length && timingSafeEqual(expected, supplied);
+  if (!authorized) return res.status(404).json({ error: 'Not found.' });
+  if (!/^[0-9a-f-]{36}$/i.test(req.params.id)) return res.status(400).json({ error: 'Invalid assessment ID.' });
+
+  try {
+    const db = await getPool();
+    const [rows] = await db.execute(
+      'SELECT id, email, contact_json, answers_json, result_json, context_json FROM assessments WHERE id = ? LIMIT 1',
+      [req.params.id]
+    );
+    if (!rows.length) return res.status(404).json({ error: 'Assessment not found.' });
+    const row = rows[0];
+    const parseJson = value => typeof value === 'string' ? JSON.parse(value) : value;
+    const contact = parseJson(row.contact_json) || { email: row.email };
+    const answers = parseJson(row.answers_json) || {};
+    const result = parseJson(row.result_json) || {};
+    const context = parseJson(row.context_json) || {};
+    console.info(`[CRM_DIAGNOSTIC] stage=replay_started assessment=${row.id}`);
+    const sync = await syncContactToGHL({ contact, context, result, answers, assessmentId: row.id });
+    console.info(`[CRM_DIAGNOSTIC] stage=replay_completed assessment=${row.id} status=${sync.status}`);
+    return res.json({ assessmentId: row.id, database: 'found', crmSync: sync.status });
+  } catch (error) {
+    console.error(`[CRM_DIAGNOSTIC] stage=replay_error assessment=${req.params.id} error_type=${error?.name || 'Error'}`);
+    return res.status(503).json({ error: 'The diagnostic could not be completed.' });
   }
 });
 
