@@ -41,7 +41,7 @@ app.get('/api/health', async (_req, res) => {
   }
 });
 
-async function syncContactToGHL({ contact, context, result, answers, assessmentId }) {
+async function syncContactToGHL({ contact, context, result, answers, answerSummary, assessmentId }) {
   const token = process.env.GHL_PRIVATE_INTEGRATION_TOKEN;
   const locationId = process.env.GHL_LOCATION_ID;
   if (!token || !locationId) return { status: 'not_configured' };
@@ -109,7 +109,9 @@ async function syncContactToGHL({ contact, context, result, answers, assessmentI
       ...(contextLines.length ? contextLines : ['No se proporcionó contexto adicional.']),
       '',
       'Respuestas (códigos de opción por pregunta):',
-      JSON.stringify(answers || {})
+      ...(Array.isArray(answerSummary) && answerSummary.length
+        ? answerSummary.map((item, index) => `${index + 1}. ${item.question}: ${item.answer}`)
+        : [JSON.stringify(answers || {})])
     ].join('\n');
 
     const noteResponse = await fetch(`https://services.leadconnectorhq.com/contacts/${contactId}/notes`, {
@@ -138,7 +140,7 @@ async function syncContactToGHL({ contact, context, result, answers, assessmentI
 }
 
 app.post('/api/assessments', async (req, res) => {
-  const { contact, answers, result, context } = req.body || {};
+  const { contact, answers, answerSummary, result, context } = req.body || {};
   const email = contact?.email || context?.email;
   if (!email || typeof email !== 'string' || !/^\S+@\S+\.\S+$/.test(email)) {
     return res.status(400).json({ error: 'A valid contact email is required.' });
@@ -167,7 +169,7 @@ app.post('/api/assessments', async (req, res) => {
         JSON.stringify(context || {})
       ]
     );
-    const ghlSync = await syncContactToGHL({ contact, context, result, answers, assessmentId }).catch(error => {
+    const ghlSync = await syncContactToGHL({ contact, context, result, answers, answerSummary, assessmentId }).catch(error => {
       console.error('GHL contact sync error:', error.message);
       return { status: 'failed' };
     });
