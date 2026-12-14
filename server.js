@@ -110,7 +110,7 @@ async function syncContactToGHL({ contact, context, result, answers, assessmentI
       '',
       'Respuestas (códigos de opción por pregunta):',
       JSON.stringify(answers || {})
-    ].join('\\n');
+    ].join('\n');
 
     const noteResponse = await fetch(`https://services.leadconnectorhq.com/contacts/${contactId}/notes`, {
       method: 'POST',
