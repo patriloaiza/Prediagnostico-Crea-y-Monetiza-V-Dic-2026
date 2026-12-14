@@ -13,6 +13,16 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 app.disable('x-powered-by');
 app.use(express.json({ limit: '1mb' }));
 
+const QUESTION_LABELS = {"Q1":{"title":"¿En qué momento de tu recorrido profesional estás hoy?","options":{"experience":"Tengo experiencia, pero todavía no he convertido todo lo que sé en una oferta clara.","time":"Ya presto servicios, pero mis ingresos dependen mucho de mi tiempo y de mi intervención.","consolidated":"Tengo una actividad profesional consolidada y quiero evolucionarla hacia un modelo más estructurado.","transition":"Estoy en transición o explorando una nueva dirección profesional.","other":"Estoy en otra situación que no encaja exactamente con estas opciones."}},"Q2":{"title":"¿Qué tan clara está hoy tu oferta profesional?","options":{"undefined":"Tengo conocimientos e ideas, pero aún no una oferta concreta.","scattered":"Tengo varias ideas o servicios, pero me cuesta organizarlos en una propuesta clara.","defined":"Tengo una oferta definida, aunque todavía necesito validarla o afinarla.","validated":"Tengo una oferta estructurada y validada por clientes reales."}},"Q3":{"title":"¿Qué sucede cuando comunicas tus honorarios y el valor de tu trabajo?","options":{"price":"Me cuesta decir mi precio; suelo dudar, justificarlo o hacer descuentos.","long":"Necesito explicar demasiado para que la persona comprenda lo que incluye mi servicio.","different":"Mis clientes no siempre perciben qué me hace diferente de otras opciones.","secure":"Comunico mis honorarios con seguridad y mis clientes comprenden el valor de la propuesta."}},"Q4":{"title":"En los últimos seis meses, ¿cuántas personas han pagado por tus servicios o productos?","options":{"none":"Ninguna todavía.","few":"Entre 1 y 2 personas.","some":"Entre 3 y 9 personas.","many":"10 personas o más.","transition":"No tengo una oferta principal o estoy en una transición profesional."}},"Q5":{"title":"Cuando alguien que no te conoce descubre tu perfil profesional, ¿qué logra entender?","options":{"unclear":"No queda claro qué hago, a quién ayudo o qué experiencia tengo.","private":"Mi reputación está principalmente en mi círculo cercano o por recomendaciones.","visible":"Se entiende lo que hago, pero todavía no se reconoce claramente mi diferencial.","authority":"Mi posicionamiento es claro y mi experiencia es reconocible públicamente."}},"Q6":{"title":"¿Cómo está funcionando hoy tu comunicación en internet?","options":{"rare":"Casi no publico o no sé cómo organizar lo que quiero compartir.","occasional":"Publico de vez en cuando, sin una planificación constante.","no_leads":"Publico con cierta frecuencia, pero no atraigo conversaciones con las personas adecuadas.","system":"Tengo un sistema que genera conversaciones y oportunidades de forma consistente."}},"Q7":{"title":"Si mañana aumentaran tus consultas o clientes, ¿qué ocurriría?","options":{"not_defined":"Mi oferta o mi proceso de atención todavía no están suficientemente definidos.","overload":"Me sobrecargaría porque casi todo depende de mis horas y de mi intervención.","tools":"Mis herramientas y procesos actuales no soportarían bien ese crecimiento.","ready":"Tengo capacidad y procesos suficientes para atender un aumento de demanda."}},"Q8":{"title":"¿Cuánto de tu experiencia ya has convertido en recursos que puedan reutilizarse?","options":{"head":"La mayor parte de mi conocimiento sigue estando en mi cabeza.","scattered":"Tengo materiales, pero están dispersos y no forman un método organizado.","method":"Tengo un método organizado, aunque todavía depende mucho de mi intervención.","assets":"Tengo activos estructurados que puedo reutilizar, enseñar o comercializar."}},"Q9":{"title":"¿Qué tan fácil sería explicar tus procesos a otra persona o documentarlos para una herramienta de IA?","options":{"tacit":"Gran parte de lo que hago depende de mi experiencia y no está documentado.","teach":"Tengo algunos documentos, pero necesito explicar personalmente cómo utilizarlos.","organized":"Mis procesos están organizados y otra persona puede seguir buena parte de ellos.","transferable":"Tengo procedimientos documentados y transferibles."}},"Q10":{"title":"¿Qué te gustaría resolver primero?","options":{"p1":"Definir o estructurar mi modelo de negocio y mi oferta.","p2":"Fortalecer mi marca personal y mi autoridad profesional.","p3":"Organizar un sistema de contenido que atraiga oportunidades.","p4":"Tomar decisiones estratégicas para evolucionar mi negocio.","p5":"Implementar mi ecosistema digital y sus automatizaciones."}},"Q11":{"title":"Si recibieras muchas más consultas, ¿qué te preocuparía más?","options":{"offer":"No tener una oferta suficientemente clara para responder.","authority":"No transmitir suficiente autoridad o diferenciación.","communication":"No contar con comunicación y seguimiento organizados.","capacity":"No tener tiempo ni capacidad para atender a todos.","infrastructure":"No disponer de infraestructura digital para gestionar el proceso.","priorities":"No saber qué organizar o priorizar primero."}},"Q12":{"title":"¿Qué sientes que hoy dificulta más convertir tu experiencia en una actividad visible, estructurada y rentable?","options":{"ideas":"Tengo muchas ideas y me cuesta decidir por dónde empezar.","value":"Me cuesta comunicar el valor de lo que hago.","visibility":"Me cuesta mostrarme y hacer visible mi experiencia.","consistency":"Me falta constancia y dirección para comunicar.","time":"Mi actividad depende demasiado de mi tiempo y energía.","systems":"Me faltan sistemas y herramientas para organizar y gestionar.","unknown":"No logro identificar con claridad cuál es mi principal freno."}},"Q13":{"title":"¿En qué has invertido antes tiempo, dinero o energía sin conseguir el avance que esperabas?","options":{"training":"Formaciones o cursos que no logré convertir en una estrategia aplicada.","social":"Redes sociales o publicidad sin una dirección clara.","design":"Diseño de marca, páginas web o materiales que no se conectaron con una estrategia.","tools":"Herramientas o automatizaciones que no terminé de implementar.","clients":"Conseguir clientes y terminar con más trabajo, pero sin más capacidad.","direction":"Varias alternativas, pero ninguna estrategia que las conectara.","none":"No he hecho inversiones de ese tipo o no identifico una experiencia así."}},"Q14":{"title":"¿Qué transformación tendría mayor impacto para ti en los próximos meses?","options":{"business":"Tener un modelo de negocio y una oferta claros, estructurados y sostenibles.","brand":"Ser reconocido por mi experiencia y diferenciarme con una marca de autoridad.","content":"Contar con un sistema de contenido que conecte mi conocimiento con oportunidades.","evolution":"Evolucionar mi negocio con decisiones estratégicas y una ruta priorizada.","ecosystem":"Tener implementado un ecosistema digital que conecte mis procesos.","clarity":"Comprender qué necesito realmente y cuál debería ser mi primer paso."}}};
+
+function buildReadableAnswerSummary(answers = {}) {
+  return Object.entries(answers).map(([questionId, answerId]) => {
+    const question = QUESTION_LABELS[questionId];
+    const label = question?.options?.[answerId];
+    return question && label ? `${questionId}. ${question.title}\nRespuesta: ${label}` : `${questionId}: ${String(answerId)}`;
+  });
+}
+
 let pool;
 async function getPool() {
   if (!pool) {
@@ -106,6 +116,10 @@ async function syncContactToGHL({ contact, context, result, answers, answerSumma
       ? result.scores.map(item => `${item.pillar}: ${item.score}`)
       : [];
 
+    const readableAnswers = Array.isArray(answerSummary) && answerSummary.length
+      ? answerSummary.map((item, index) => `${index + 1}. ${item.question}: ${item.answer}`)
+      : buildReadableAnswerSummary(answers);
+
     const noteBody = [
       'Prediagnóstico CREA Y MONETIZA - Registro automático',
       `Evaluación: ${assessmentId || 'No disponible'}`,
@@ -117,13 +131,35 @@ async function syncContactToGHL({ contact, context, result, answers, answerSumma
       'Contexto profesional:',
       ...(contextLines.length ? contextLines : ['No se proporcionó contexto adicional.']),
       '',
-      'Respuestas (códigos de opción por pregunta):',
-      ...(Array.isArray(answerSummary) && answerSummary.length
-        ? answerSummary.map((item, index) => `${index + 1}. ${item.question}: ${item.answer}`)
-        : [JSON.stringify(answers || {})])
+      'Respuestas del prediagnóstico:',
+      ...(readableAnswers.length ? readableAnswers : ['No se encontraron respuestas.'])
     ].join('\n');
 
-    const noteResponse = await fetch(`https://services.leadconnectorhq.com/contacts/${contactId}/notes`, {
+    const notesUrl = `https://services.leadconnectorhq.com/contacts/${contactId}/notes`;
+    const existingNotesResponse = await fetch(notesUrl, {
+      method: 'GET',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Version: '2021-07-28',
+        Accept: 'application/json'
+      }
+    });
+    if (!existingNotesResponse.ok) {
+      console.error(`[CRM_SYNC] stage=existing_notes_check_failed assessment=${assessmentId} http=${existingNotesResponse.status}`);
+      return { status: 'partial', contactId, noteStatus: 'precheck_failed', verifyHttpStatus: existingNotesResponse.status };
+    }
+    const existingNotesData = await existingNotesResponse.json().catch(() => ({}));
+    const existingNotes = Array.isArray(existingNotesData?.notes) ? existingNotesData.notes : [];
+    const existingAssessmentNote = existingNotes.find(note =>
+      note?.title === 'Prediagnóstico CREA Y MONETIZA' &&
+      String(note?.body || note?.bodyText || '').includes(`Evaluación: ${assessmentId}`)
+    );
+    if (existingAssessmentNote) {
+      console.info(`[CRM_SYNC] stage=existing_note_reused assessment=${assessmentId}`);
+      return { status: 'synced', contactId, noteStatus: 'verified_existing', noteId: existingAssessmentNote.id };
+    }
+
+    const noteResponse = await fetch(notesUrl, {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${token}`,
@@ -147,29 +183,32 @@ async function syncContactToGHL({ contact, context, result, answers, answerSumma
     const noteId = noteData?.note?.id || noteData?.id || null;
     console.info(`[CRM_SYNC] stage=note_create_response_ok assessment=${assessmentId} http=${noteResponse.status} note_id_present=${Boolean(noteId)}`);
 
-    const verifyResponse = await fetch(`https://services.leadconnectorhq.com/contacts/${contactId}/notes`, {
-      method: 'GET',
-      headers: {
-        Authorization: `Bearer ${token}`,
-        Version: '2021-07-28',
-        Accept: 'application/json'
-      }
-    });
-
-    if (!verifyResponse.ok) {
-      console.error(`[CRM_SYNC] stage=note_verify_failed assessment=${assessmentId} http=${verifyResponse.status}`);
-      return { status: 'partial', contactId, noteStatus: 'created_unverified', noteHttpStatus: noteResponse.status, verifyHttpStatus: verifyResponse.status };
+    let notes = [];
+    let verifyStatus = 0;
+    let noteVerified = false;
+    for (const delay of [0, 700, 1500, 2500]) {
+      if (delay) await new Promise(resolve => setTimeout(resolve, delay));
+      const verifyResponse = await fetch(notesUrl, {
+        method: 'GET',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Version: '2021-07-28',
+          Accept: 'application/json'
+        }
+      });
+      verifyStatus = verifyResponse.status;
+      if (!verifyResponse.ok) continue;
+      const verifyData = await verifyResponse.json().catch(() => ({}));
+      notes = Array.isArray(verifyData?.notes) ? verifyData.notes : [];
+      noteVerified = noteId
+        ? notes.some(note => note?.id === noteId)
+        : notes.some(note => note?.title === 'Prediagnóstico CREA Y MONETIZA' && String(note?.body || note?.bodyText || '').includes(`Evaluación: ${assessmentId}`));
+      if (noteVerified) break;
     }
 
-    const verifyData = await verifyResponse.json().catch(() => ({}));
-    const notes = Array.isArray(verifyData?.notes) ? verifyData.notes : [];
-    const noteVerified = noteId
-      ? notes.some(note => note?.id === noteId)
-      : notes.some(note => note?.title === 'Prediagnóstico CREA Y MONETIZA' && String(note?.body || '').includes(assessmentId));
-
     if (!noteVerified) {
-      console.error(`[CRM_SYNC] stage=note_not_found_after_create assessment=${assessmentId} http=${verifyResponse.status}`);
-      return { status: 'partial', contactId, noteStatus: 'not_found_after_create', noteHttpStatus: noteResponse.status, verifyHttpStatus: verifyResponse.status };
+      console.error(`[CRM_SYNC] stage=note_not_found_after_retries assessment=${assessmentId} http=${verifyStatus}`);
+      return { status: 'partial', contactId, noteStatus: 'created_unverified', noteHttpStatus: noteResponse.status, verifyHttpStatus: verifyStatus };
     }
     console.info(`[CRM_SYNC] stage=note_create_verified assessment=${assessmentId}`);
     return { status: 'synced', contactId, noteStatus: 'verified' };
