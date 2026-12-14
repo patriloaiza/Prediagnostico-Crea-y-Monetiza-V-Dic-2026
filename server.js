@@ -82,13 +82,12 @@ app.get('/api/assessments/:id', async (req, res) => {
   try {
     const db = await getPool();
     const [rows] = await db.execute(
-      'SELECT id, contact_json, answers_json, result_json, context_json, created_at FROM assessments WHERE id = ? LIMIT 1',
+      'SELECT id, answers_json, result_json, context_json, created_at FROM assessments WHERE id = ? LIMIT 1',
       [req.params.id]
     );
     if (!rows.length) return res.status(404).json({ error: 'Assessment not found.' });
     res.json({
       id: rows[0].id,
-      contact: rows[0].contact_json,
       answers: rows[0].answers_json,
       result: rows[0].result_json,
       context: rows[0].context_json,
