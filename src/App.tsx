@@ -55,6 +55,10 @@ function App() {
           body: JSON.stringify({
             contact: { name: context.name, email: context.email },
             answers,
+            answerSummary: questions.map(question => ({
+              question: question.title,
+              answer: question.options.find(option => option.id === answers[question.id])?.label || ''
+            })),
             result,
             context: {
               ...context,
