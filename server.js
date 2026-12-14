@@ -173,8 +173,9 @@ async function syncContactToGHL({ contact, context, result, answers, answerSumma
     }
     console.info(`[CRM_SYNC] stage=note_create_verified assessment=${assessmentId}`);
     return { status: 'synced', contactId, noteStatus: 'verified' };
+  }
 
-  return { status: 'synced', contactId };
+  return { status: 'failed' };
 }
 
 app.post('/api/assessments', async (req, res) => {
