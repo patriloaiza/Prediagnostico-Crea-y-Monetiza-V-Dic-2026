@@ -50,6 +50,12 @@ app.post('/api/assessments', async (req, res) => {
   if (!answers || typeof answers !== 'object' || !result || typeof result !== 'object') {
     return res.status(400).json({ error: 'Answers and result are required.' });
   }
+  if (context?.dataProcessingConsent !== true) {
+    return res.status(400).json({ error: 'Data-processing consent is required.' });
+  }
+  if (Object.keys(answers).length !== 14) {
+    return res.status(400).json({ error: 'All 14 questionnaire answers are required.' });
+  }
 
   const assessmentId = randomUUID();
   try {
