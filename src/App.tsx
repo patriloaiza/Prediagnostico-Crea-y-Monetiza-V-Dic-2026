@@ -66,6 +66,7 @@ function App() {
         const data = await response.json()
         if (!response.ok) throw new Error(data.error || 'No fue posible guardar tu evaluación.')
         setAssessmentId(data.id)
+        window.history.replaceState({}, '', data.resultUrl || `/resultado/${data.id}`)
         setShowResults(true)
       } catch (error) {
         setSaveError(error instanceof Error ? error.message : 'No fue posible guardar tu evaluación. Inténtalo de nuevo.')
