@@ -14,6 +14,8 @@ Configurar en el panel de Node.js de Hostinger (no subir secretos a GitHub):
 - DB_NAME
 - DB_USER
 - DB_PASSWORD
+- GHL_PRIVATE_INTEGRATION_TOKEN (token privado de la integración GHL; guardar solo en variables de entorno)
+- GHL_LOCATION_ID=RhqYezimtNPKgEtNidin
 
 ## Base de datos
 1. Crear una base MySQL y un usuario en Hostinger.
@@ -36,5 +38,6 @@ Configurar en el panel de Node.js de Hostinger (no subir secretos a GitHub):
 - Conectar el formulario React a POST /api/assessments.
 - Implementar vista de resultado por identificador.
 - Validar consentimiento y política de tratamiento de datos personales.
-- Integrar y probar el envío a GoHighLevel con credenciales del lado servidor.
+- Configurar GHL_PRIVATE_INTEGRATION_TOKEN y GHL_LOCATION_ID en Hostinger; el servidor hace upsert del contacto al guardar una evaluación y añade etiquetas con los pilares principal y secundario.
+- Probar el envío a GoHighLevel con datos ficticios y confirmar la respuesta `crmSync: synced`.
 - Añadir protección antiabuso, pruebas automatizadas y política de retención de datos.
