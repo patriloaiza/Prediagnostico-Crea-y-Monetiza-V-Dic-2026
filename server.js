@@ -89,6 +89,7 @@ async function syncContactToGHL({ contact, context, result, answers, answerSumma
   const payload = {
     locationId,
     email: String(contact?.email || context?.email || '').trim().toLowerCase(),
+    phone: String(contact?.phone || '').trim(),
     firstName: parts[0] || 'Contacto',
     lastName: parts.slice(1).join(' '),
     source: 'Prediagnóstico CREA Y MONETIZA',
@@ -126,8 +127,10 @@ async function syncContactToGHL({ contact, context, result, answers, answerSumma
       ['Modelo de negocio', context?.businessModel],
       ['Situación actual', context?.clientSituation],
       ['Marca', context?.brand],
-      ['Rol', context?.role]
-    ].filter(([, value]) => value).map(([label, value]) => `${label}: ${String(value)}`);
+      ['Rol', context?.role],
+      ['WhatsApp', contact?.phone],
+      ['Autorizó mensajes por WhatsApp', context?.whatsappConsent === true ? 'Sí' : 'No']
+    ].filter(([, value]) => value !== undefined && value !== null && value !== '').map(([label, value]) => `${label}: ${String(value)}`);
 
     const scoreLines = Array.isArray(result?.scores)
       ? result.scores.map(item => `${item.pillar}: ${item.score}`)
@@ -290,6 +293,13 @@ app.post('/api/assessments', async (req, res) => {
   }
   if (context?.dataProcessingConsent !== true) {
     return res.status(400).json({ error: 'Data-processing consent is required.' });
+  }
+  const phone = String(contact?.phone || '').trim();
+  if (!/^\\+[1-9]\\d{6,14}$/.test(phone)) {
+    return res.status(400).json({ error: 'A valid WhatsApp number with international country code is required.' });
+  }
+  if (typeof context?.whatsappConsent !== 'boolean') {
+    return res.status(400).json({ error: 'WhatsApp consent preference is required.' });
   }
   if (Object.keys(answers).length !== 14) {
     return res.status(400).json({ error: 'All 14 questionnaire answers are required.' });
