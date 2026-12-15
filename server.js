@@ -295,7 +295,7 @@ app.post('/api/assessments', async (req, res) => {
     return res.status(400).json({ error: 'Data-processing consent is required.' });
   }
   const phone = String(contact?.phone || '').trim();
-  if (!/^\\+[1-9]\\d{6,14}$/.test(phone)) {
+  if (!/^\+[1-9]\d{6,14}$/.test(phone)) {
     return res.status(400).json({ error: 'A valid WhatsApp number with international country code is required.' });
   }
   if (typeof context?.whatsappConsent !== 'boolean') {
