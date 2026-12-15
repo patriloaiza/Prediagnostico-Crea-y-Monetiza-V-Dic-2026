@@ -65,6 +65,7 @@ function App() {
             context: {
               ...context,
               dataProcessingConsent: consent,
+              whatsappConsent: consent,
               consentAcceptedAt: new Date().toISOString()
             }
           })
@@ -408,8 +409,7 @@ function App() {
       </div>
       {contextError && <p className="context-error">{contextError}</p>}
       <div className="question-nav"><button className="button secondary" onClick={()=>setStep(-2)}><ArrowLeft size={16}/> Anterior</button><button className="button primary" onClick={()=>{if(!context.name.trim()||!context.email.trim()||!context.whatsapp.trim()||!context.profession.trim()||!context.audience.trim()||!context.businessModel||!context.clientSituation){setContextError('Completa nombre, correo, WhatsApp, profesión, a quién ayudas, modelo comercial y situación con clientes para continuar.');return} if(!isValidEmail(context.email)){setContextError('Revisa el formato del correo electrónico.');return} if(!isValidPhone(context.whatsapp)){setContextError('Revisa el número de WhatsApp. Incluye entre 7 y 15 dígitos, sin el indicativo de país.');return} if(!consent){setContextError('Debes autorizar el tratamiento de tus datos para guardar y generar tu evaluación.');return} setContextError('');setStep(0)}}>Continuar a las 14 preguntas <ArrowRight size={16}/></button></div>
-      <label className="consent-row"><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)}/> Autorizo el tratamiento de los datos que proporciono para elaborar, guardar y revisar mi prediagnóstico estratégico.</label>
-      <label className="consent-row"><input type="checkbox" checked={context.whatsappConsent} onChange={e=>setContext(v=>({...v,whatsappConsent:e.target.checked}))}/> Autorizo recibir por WhatsApp mensajes relacionados con mi prediagnóstico, la confirmación de mi cita y sus recordatorios. Esta autorización es opcional y puedo retirarla.</label>
+      <label className="consent-row"><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)}/> Autorizo el tratamiento de mis datos y acepto recibir comunicaciones relacionadas con este prediagnóstico y la gestión de mi cita por correo electrónico y/o WhatsApp. Puedo retirar mi autorización cuando lo desee.</label>
       <p className="save-note">Tus datos se guardarán en el servidor y se enviarán a GoHighLevel para registrar el contacto y el resultado del prediagnóstico.</p>
     </section> : <section className="questionnaire">
       <div className="progress-meta"><span>PREGUNTA {step + 1} DE {questions.length}</span><span>{Math.round((answeredCount / questions.length) * 100)}% completado</span></div>
