@@ -372,4 +372,10 @@ app.get('*', (req, res, next) => {
   res.sendFile(path.join(__dirname, 'dist', 'index.html'));
 });
 
-app.listen(port, () => console.log(`Prediagnostico server listening on port ${port}`));
+const server = app.listen(port, '0.0.0.0', () => {
+  console.info(`[STARTUP] server_listening port=${port} host=0.0.0.0 node=${process.version} port_env=${process.env.PORT ? 'set' : 'unset'}`);
+});
+server.on('error', error => {
+  console.error(`[STARTUP] server_error code=${error?.code || 'unknown'} name=${error?.name || 'Error'}`);
+  process.exitCode = 1;
+});
