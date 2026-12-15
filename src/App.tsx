@@ -13,7 +13,7 @@ function App() {
   const [answers, setAnswers] = useState<Answers>({})
   const [step, setStep] = useState(-2)
   const [showResults, setShowResults] = useState(false)
-  const [context, setContext] = useState({ name: '', email: '', profession: '', audience: '', businessModel: '', clientSituation: '', brand: '', role: '' })
+  const [context, setContext] = useState({ name: '', email: '', phoneCountryCode: '+57', whatsapp: '', whatsappConsent: false, profession: '', audience: '', businessModel: '', clientSituation: '', brand: '', role: '' })
   const [contextError, setContextError] = useState('')
   const [consent, setConsent] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -28,7 +28,7 @@ function App() {
         const data = await response.json()
         if (!response.ok) throw new Error(data.error || 'No fue posible recuperar la evaluación.')
         setAnswers(data.answers || {})
-        setContext(data.context || { name: '', email: '', profession: '', audience: '', businessModel: '', clientSituation: '', brand: '', role: '' })
+        setContext(data.context || { name: '', email: '', phoneCountryCode: '+57', whatsapp: '', whatsappConsent: false, profession: '', audience: '', businessModel: '', clientSituation: '', brand: '', role: '' })
         setAssessmentId(data.id)
         if (data.resultUrl) window.history.replaceState({}, '', data.resultUrl)
         setShowResults(true)
@@ -54,7 +54,7 @@ function App() {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            contact: { name: context.name, email: context.email },
+            contact: { name: context.name, email: context.email, phone: `${context.phoneCountryCode}${context.whatsapp.replace(/\\D/g, '')}` },
             answers,
             answerSummary: questions.map(question => ({
               question: question.title,
@@ -390,6 +390,14 @@ function App() {
       <div className="context-grid">
         <label>Nombre completo<input value={context.name} onChange={e=>setContext(v=>({...v,name:e.target.value}))} placeholder="Tu nombre"/></label>
         <label>Correo electrónico<input type="email" value={context.email} onChange={e=>setContext(v=>({...v,email:e.target.value}))} placeholder="tu@correo.com"/></label>
+        <label>Número de WhatsApp
+          <div className="phone-field">
+            <select aria-label="Indicativo de país" value={context.phoneCountryCode} onChange={e=>setContext(v=>({...v,phoneCountryCode:e.target.value}))}>
+              <option value="+57">🇨🇴 +57 Colombia</option><option value="+52">🇲🇽 +52 México</option><option value="+54">🇦🇷 +54 Argentina</option><option value="+56">🇨🇱 +56 Chile</option><option value="+51">🇵🇪 +51 Perú</option><option value="+593">🇪🇨 +593 Ecuador</option><option value="+58">🇻🇪 +58 Venezuela</option><option value="+591">🇧🇴 +591 Bolivia</option><option value="+595">🇵🇾 +595 Paraguay</option><option value="+598">🇺🇾 +598 Uruguay</option><option value="+506">🇨🇷 +506 Costa Rica</option><option value="+507">🇵🇦 +507 Panamá</option><option value="+502">🇬🇹 +502 Guatemala</option><option value="+503">🇸🇻 +503 El Salvador</option><option value="+504">🇭🇳 +504 Honduras</option><option value="+505">🇳🇮 +505 Nicaragua</option><option value="+53">🇨🇺 +53 Cuba</option><option value="+1">🇩🇴 +1 Rep. Dominicana / otros</option><option value="+34">🇪🇸 +34 España</option><option value="+1">🇺🇸 +1 Estados Unidos / Canadá</option>
+            </select>
+            <input type="tel" inputMode="tel" autoComplete="tel-national" value={context.whatsapp} onChange={e=>setContext(v=>({...v,whatsapp:e.target.value}))} placeholder="Número sin indicativo" />
+          </div>
+        </label>
         <label>Profesión o área de conocimiento<input value={context.profession} onChange={e=>setContext(v=>({...v,profession:e.target.value}))} placeholder="Ej. Psicología, consultoría, medicina"/></label>
         <label>¿A quién ayudas y con qué?<textarea value={context.audience} onChange={e=>setContext(v=>({...v,audience:e.target.value}))} placeholder="Describe brevemente a quién ayudas y qué situación resuelves."/></label>
         <label>¿Cómo comercializas actualmente tu conocimiento o servicios?<select value={context.businessModel} onChange={e=>setContext(v=>({...v,businessModel:e.target.value}))}><option value="">Selecciona una opción</option><option>Servicios individuales o consultoría</option><option>Programas, talleres o cursos</option><option>Productos o recursos digitales</option><option>Combinación de servicios y productos</option><option>Aún no comercializo una oferta</option><option>Otro modelo</option></select></label>
@@ -398,8 +406,9 @@ function App() {
         <label>Tu cargo o rol (opcional)<input value={context.role} onChange={e=>setContext(v=>({...v,role:e.target.value}))} placeholder="Ej. Fundadora, terapeuta, consultor"/></label>
       </div>
       {contextError && <p className="context-error">{contextError}</p>}
-      <div className="question-nav"><button className="button secondary" onClick={()=>setStep(-2)}><ArrowLeft size={16}/> Anterior</button><button className="button primary" onClick={()=>{if(!context.name.trim()||!context.email.trim()||!context.profession.trim()||!context.audience.trim()||!context.businessModel||!context.clientSituation){setContextError('Completa nombre, correo, profesión, a quién ayudas, modelo comercial y situación con clientes para continuar.');return} if(!isValidEmail(context.email)){setContextError('Revisa el formato del correo electrónico.');return} if(!consent){setContextError('Debes autorizar el tratamiento de tus datos para guardar y generar tu evaluación.');return} setContextError('');setStep(0)}}>Continuar a las 14 preguntas <ArrowRight size={16}/></button></div>
+      <div className="question-nav"><button className="button secondary" onClick={()=>setStep(-2)}><ArrowLeft size={16}/> Anterior</button><button className="button primary" onClick={()=>{if(!context.name.trim()||!context.email.trim()||!context.whatsapp.trim()||!context.profession.trim()||!context.audience.trim()||!context.businessModel||!context.clientSituation){setContextError('Completa nombre, correo, WhatsApp, profesión, a quién ayudas, modelo comercial y situación con clientes para continuar.');return} if(!isValidEmail(context.email)){setContextError('Revisa el formato del correo electrónico.');return} if(!isValidPhone(context.whatsapp)){setContextError('Revisa el número de WhatsApp. Incluye entre 7 y 15 dígitos, sin el indicativo de país.');return} if(!consent){setContextError('Debes autorizar el tratamiento de tus datos para guardar y generar tu evaluación.');return} setContextError('');setStep(0)}}>Continuar a las 14 preguntas <ArrowRight size={16}/></button></div>
       <label className="consent-row"><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)}/> Autorizo el tratamiento de los datos que proporciono para elaborar, guardar y revisar mi prediagnóstico estratégico.</label>
+      <label className="consent-row"><input type="checkbox" checked={context.whatsappConsent} onChange={e=>setContext(v=>({...v,whatsappConsent:e.target.checked}))}/> Autorizo recibir por WhatsApp mensajes relacionados con mi prediagnóstico, la confirmación de mi cita y sus recordatorios. Esta autorización es opcional y puedo retirarla.</label>
       <p className="save-note">Tus datos se guardarán en el servidor y se enviarán a GoHighLevel para registrar el contacto y el resultado del prediagnóstico.</p>
     </section> : <section className="questionnaire">
       <div className="progress-meta"><span>PREGUNTA {step + 1} DE {questions.length}</span><span>{Math.round((answeredCount / questions.length) * 100)}% completado</span></div>
