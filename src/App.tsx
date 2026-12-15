@@ -15,6 +15,9 @@ function App() {
   const [showResults, setShowResults] = useState(false)
   const [context, setContext] = useState({ name: '', email: '', profession: '', audience: '', businessModel: '', clientSituation: '', brand: '', role: '' })
   const [contextError, setContextError] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [saveError, setSaveError] = useState('')
+  const [submissionId, setSubmissionId] = useState(() => crypto.randomUUID())
   const bookingUrl = (import.meta as any).env?.VITE_BOOKING_URL ?? ''
   const result = useMemo(() => calculateResult(questions, answers), [answers])
   const answeredCount = Object.keys(answers).length
@@ -24,15 +27,38 @@ function App() {
   const secondary = result.secondary
 
   const choose = (optionId: string) => setAnswers(prev => ({ ...prev, [current.id]: optionId }))
-  const next = () => {
-    if (!selected) return
-    if (step === questions.length - 1) setShowResults(true)
-    else setStep(s => s + 1)
+  const next = async () => {
+    if (!selected || saving) return
+    if (step === questions.length - 1) {
+      setSaving(true)
+      setSaveError('')
+      try {
+        const response = await fetch('/api/assessments', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            submissionId,
+            contact: { name: context.name, email: context.email, profession: context.profession, brand: context.brand, role: context.role },
+            context: { audience: context.audience, businessModel: context.businessModel, clientSituation: context.clientSituation },
+            answers,
+            result,
+          }),
+        })
+        if (!response.ok) throw new Error('No fue posible guardar tu prediagnóstico. Inténtalo nuevamente.')
+        setShowResults(true)
+      } catch (error) {
+        setSaveError(error instanceof Error ? error.message : 'No fue posible guardar tu prediagnóstico. Inténtalo nuevamente.')
+      } finally {
+        setSaving(false)
+      }
+    } else setStep(s => s + 1)
   }
   const restart = () => {
     setAnswers({})
     setStep(-2)
     setShowResults(false)
+    setSubmissionId(crypto.randomUUID())
+    setSaveError('')
   }
 
   const profile = answers.Q1 === 'consolidated'
@@ -360,9 +386,10 @@ function App() {
       </div>
       <div className="question-nav">
         <button className="button secondary" onClick={() => setStep(s => Math.max(-1, s - 1))}><ArrowLeft size={16}/> Anterior</button>
-        <button className="button primary" disabled={!selected} onClick={next}>{step === questions.length - 1 ? 'Ver mi lectura' : 'Continuar'} <ArrowRight size={16}/></button>
+        <button className="button primary" disabled={!selected || saving} onClick={next}>{saving ? 'Guardando tu prediagnóstico…' : step === questions.length - 1 ? 'Ver mi lectura' : 'Continuar'} <ArrowRight size={16}/></button>
       </div>
-      <p className="save-note">Tus respuestas permanecen en esta sesión del navegador y no se envían a terceros.</p>
+      {saveError && <p className="context-error" role="alert">{saveError}</p>}
+      <p className="save-note">Al finalizar, tus respuestas se guardarán de forma segura para preparar tu lectura y dar seguimiento a tu solicitud.</p>
     </section>}
     <footer>PATRICIA LOAIZA · CREA Y MONETIZA® · Tu experiencia. Tu método. Tu legado.</footer>
   </main>
