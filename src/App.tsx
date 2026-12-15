@@ -8,6 +8,7 @@ const optionLabel = (questionId: string, answerId: string) =>
   questions.find(q => q.id === questionId)?.options.find(o => o.id === answerId)?.label ?? ''
 
 const isValidEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)
+const isValidPhone = (value: string) => { const digits = value.replace(/\D/g, ''); return digits.length >= 7 && digits.length <= 15 }
 
 function App() {
   const [answers, setAnswers] = useState<Answers>({})
@@ -54,7 +55,7 @@ function App() {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            contact: { name: context.name, email: context.email, phone: `${context.phoneCountryCode}${context.whatsapp.replace(/\\D/g, '')}` },
+            contact: { name: context.name, email: context.email, phone: `${context.phoneCountryCode}${context.whatsapp.replace(/\D/g, '')}` },
             answers,
             answerSummary: questions.map(question => ({
               question: question.title,
