@@ -253,8 +253,6 @@ function App() {
         <div className="topbar-meta"><strong>CREA Y MONETIZA®</strong><span>Prediagnóstico estratégico</span></div>
       </header>
       <section className="results">
-        {assessmentId && <p className="save-note">Evaluación guardada · Referencia: {assessmentId}</p>}
-        {crmSync && <div role="status" aria-live="polite" style={{ margin: '12px 0 20px', padding: '14px 16px', border: '1px solid #ddd', background: '#fafafa', fontSize: '12px', lineHeight: 1.7 }}><strong>Estado de conexión con GoHighLevel:</strong> {crmSync === 'synced' ? 'Contacto y nota creados correctamente.' : crmSync === 'partial' ? 'El contacto se creó, pero no se pudo confirmar la creación de la nota.' : crmSync === 'failed' ? 'No se pudo completar la sincronización con GoHighLevel. La evaluación sí quedó guardada.' : crmSync === 'not_configured' ? 'La conexión con GoHighLevel no está configurada en el servidor.' : 'No fue posible confirmar el estado de la sincronización.'}</div>}
         <div className="eyebrow"><Sparkles size={15}/> TU LECTURA ESTRATÉGICA</div>
         <h1>{context.name ? context.name + ', esto es lo que tus respuestas nos permiten comprender.' : 'Esto es lo que tus respuestas nos permiten comprender.'}</h1>
         <p className="lead">No es una etiqueta ni una evaluación de tu capacidad. Es una lectura inicial para reconocer dónde estás, qué necesita atención y cuál podría ser el primer paso.</p>
