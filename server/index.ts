@@ -1,7 +1,7 @@
 import 'dotenv/config'
 import express from 'express'
 import mysql from 'mysql2/promise'
-import { randomUUID } from 'node:crypto'
+import path from 'node:path'
 
 const app = express()
 app.disable('x-powered-by')
@@ -86,6 +86,14 @@ app.post('/api/assessments', async (req, res) => {
     console.error('Assessment persistence failed')
     return res.status(500).json({ ok: false, error: 'assessment_save_failed' })
   }
+})
+
+// Serve the compiled React application from the same Node process as the API.
+// This keeps /api requests and the SPA on the same origin in Hostinger.
+const distPath = path.resolve(process.cwd(), 'dist')
+app.use(express.static(distPath))
+app.get('*', (_req, res) => {
+  res.sendFile(path.join(distPath, 'index.html'))
 })
 
 const port = Number(process.env.PORT || 3000)
