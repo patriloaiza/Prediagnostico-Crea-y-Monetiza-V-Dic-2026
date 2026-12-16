@@ -35,7 +35,7 @@ function readableAnswers(answers: JsonRecord = {}) {
     const question = questions.find((item) => item.id === questionId)
     const option = question?.options.find((item) => item.id === answerId)
     return question && option
-      ? `${questionId}. ${question.title}\\nRespuesta: ${option.label}`
+      ? `${questionId}. ${question.title}\nRespuesta: ${option.label}`
       : `${questionId}: ${String(answerId)}`
   })
 }
@@ -56,7 +56,7 @@ async function syncContactToGHL({ contact, context, result, answers, assessmentI
 
   const email = String(contact?.email || '').trim().toLowerCase()
   const fullName = String(contact?.name || '').trim()
-  const parts = fullName.split(/\\s+/).filter(Boolean)
+  const parts = fullName.split(/\s+/).filter(Boolean)
   if (!email) return { status: 'failed' as const, reason: 'missing_email' }
 
   const headers = {
@@ -80,7 +80,7 @@ async function syncContactToGHL({ contact, context, result, answers, assessmentI
   }
   // The current questionnaire does not collect a phone number or WhatsApp consent.
   // Do not invent either value or initiate WhatsApp outreach.
-  if (typeof contact?.phone === 'string' && /^\\+[1-9]\\d{6,14}$/.test(contact.phone.trim())) {
+  if (typeof contact?.phone === 'string' && /^\+[1-9]\d{6,14}$/.test(contact.phone.trim())) {
     payload.phone = contact.phone.trim()
   }
 
@@ -128,7 +128,7 @@ async function syncContactToGHL({ contact, context, result, answers, assessmentI
       '',
       'Respuestas del prediagnóstico:',
       ...readableAnswers(answers),
-    ].join('\\n')
+    ].join('\n')
 
     const notesUrl = `https://services.leadconnectorhq.com/contacts/${contactId}/notes`
     const existingResponse = await fetch(notesUrl, {
@@ -189,7 +189,7 @@ app.post('/api/assessments', async (req, res) => {
   if (typeof submissionId !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(submissionId)) {
     return res.status(400).json({ ok: false, error: 'invalid_submission_id' })
   }
-  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return res.status(400).json({ ok: false, error: 'invalid_email' })
   }
   if (!answers || typeof answers !== 'object' || Array.isArray(answers) || Object.keys(answers).length !== 14 ||
