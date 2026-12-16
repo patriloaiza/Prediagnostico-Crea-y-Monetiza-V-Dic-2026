@@ -1,0 +1,67 @@
+name: Send safe GHL webhook sample
+
+on:
+  workflow_dispatch:
+
+jobs:
+  send-sample:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send fictitious prediagnostic payload to GHL
+        env:
+          GHL_AUTOMATION_WEBHOOK_URL: \${{ secrets.GHL_AUTOMATION_WEBHOOK_URL }}
+        run: |
+          set -euo pipefail
+          if [ -z "\${GHL_AUTOMATION_WEBHOOK_URL:-}" ]; then
+            echo "Missing repository secret GHL_AUTOMATION_WEBHOOK_URL"
+            exit 1
+          fi
+          curl --fail-with-body --silent --show-error \
+            --request POST \
+            --url "$GHL_AUTOMATION_WEBHOOK_URL" \
+            --header "Content-Type: application/json" \
+            --header "Accept: application/json" \
+            --data-binary @- <<'JSON'
+          {
+            "event": "prediagnostico.completed",
+            "assessmentId": "TEST-ONLY-20261216-001",
+            "submittedAt": "2026-12-16T20:00:00.000Z",
+            "contact": {
+              "name": "Contacto de prueba",
+              "firstName": "Contacto",
+              "lastName": "de prueba",
+              "email": "prueba-webhook@example.com",
+              "profession": "Profesional de prueba",
+              "brand": "Marca ficticia",
+              "role": "Consultor de prueba"
+            },
+            "context": {
+              "audience": "Audiencia ficticia para validar el mapeo",
+              "businessModel": "Servicios individuales o consultoría",
+              "clientSituation": "Clientes esporádicos o irregulares"
+            },
+            "result": {
+              "primaryPillar": "P1",
+              "secondaryPillar": "P2",
+              "confidenceLevel": "Prueba",
+              "summary": "Resultado ficticio. No corresponde a una evaluación real.",
+              "scores": {"P1": 60, "P2": 45, "P3": 30, "P4": 20, "P5": 10}
+            },
+            "answers": [
+              {"questionId":"Q1","question":"Pregunta de prueba 1","answerId":"experience","answer":"Respuesta ficticia 1"},
+              {"questionId":"Q2","question":"Pregunta de prueba 2","answerId":"undefined","answer":"Respuesta ficticia 2"},
+              {"questionId":"Q3","question":"Pregunta de prueba 3","answerId":"price","answer":"Respuesta ficticia 3"},
+              {"questionId":"Q4","question":"Pregunta de prueba 4","answerId":"few","answer":"Respuesta ficticia 4"},
+              {"questionId":"Q5","question":"Pregunta de prueba 5","answerId":"unclear","answer":"Respuesta ficticia 5"},
+              {"questionId":"Q6","question":"Pregunta de prueba 6","answerId":"rare","answer":"Respuesta ficticia 6"},
+              {"questionId":"Q7","question":"Pregunta de prueba 7","answerId":"tools","answer":"Respuesta ficticia 7"},
+              {"questionId":"Q8","question":"Pregunta de prueba 8","answerId":"test","answer":"Respuesta ficticia 8"},
+              {"questionId":"Q9","question":"Pregunta de prueba 9","answerId":"test","answer":"Respuesta ficticia 9"},
+              {"questionId":"Q10","question":"Pregunta de prueba 10","answerId":"test","answer":"Respuesta ficticia 10"},
+              {"questionId":"Q11","question":"Pregunta de prueba 11","answerId":"test","answer":"Respuesta ficticia 11"},
+              {"questionId":"Q12","question":"Pregunta de prueba 12","answerId":"test","answer":"Respuesta ficticia 12"},
+              {"questionId":"Q13","question":"Pregunta de prueba 13","answerId":"test","answer":"Respuesta ficticia 13"},
+              {"questionId":"Q14","question":"Pregunta de prueba 14","answerId":"test","answer":"Respuesta ficticia 14"}
+            ]
+          }
+          JSON
