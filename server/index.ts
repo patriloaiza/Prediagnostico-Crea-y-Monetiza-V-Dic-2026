@@ -40,6 +40,79 @@ function readableAnswers(answers: JsonRecord = {}) {
   })
 }
 
+async function sendAssessmentToAutomation({ contact, context, result, answers, assessmentId }: {
+  contact: JsonRecord
+  context: JsonRecord
+  result: JsonRecord
+  answers: JsonRecord
+  assessmentId: string
+}) {
+  const webhookUrl = process.env.GHL_AUTOMATION_WEBHOOK_URL
+  if (!webhookUrl) {
+    console.info(`[AUTOMATION_WEBHOOK] status=not_configured assessment=${assessmentId}`)
+    return { status: 'not_configured' as const }
+  }
+
+  try {
+    const parsedUrl = new URL(webhookUrl)
+    if (parsedUrl.protocol !== 'https:') {
+      console.error(`[AUTOMATION_WEBHOOK] status=failed assessment=${assessmentId} reason=invalid_url_protocol`)
+      return { status: 'failed' as const, reason: 'invalid_url_protocol' }
+    }
+
+    const fullName = String(contact?.name || '').trim()
+    const nameParts = fullName.split(/\\s+/).filter(Boolean)
+    const answersForEmail = Object.entries(answers).map(([questionId, answerId]) => {
+      const question = questions.find((item) => item.id === questionId)
+      const option = question?.options.find((item) => item.id === answerId)
+      return {
+        questionId,
+        question: question?.title || questionId,
+        answerId: String(answerId),
+        answer: option?.label || String(answerId),
+      }
+    })
+
+    const payload = {
+      event: 'prediagnostico.completed',
+      assessmentId,
+      submittedAt: new Date().toISOString(),
+      contact: {
+        name: fullName,
+        firstName: nameParts[0] || '',
+        lastName: nameParts.slice(1).join(' '),
+        email: String(contact?.email || '').trim().toLowerCase(),
+        profession: contact?.profession || '',
+        brand: contact?.brand || '',
+        role: contact?.role || '',
+      },
+      context: {
+        audience: context?.audience || '',
+        businessModel: context?.businessModel || '',
+        clientSituation: context?.clientSituation || '',
+      },
+      result,
+      answers: answersForEmail,
+    }
+
+    const response = await fetch(parsedUrl.toString(), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(10000),
+    })
+    if (!response.ok) {
+      console.error(`[AUTOMATION_WEBHOOK] status=failed assessment=${assessmentId} http=${response.status}`)
+      return { status: 'failed' as const, httpStatus: response.status }
+    }
+    console.info(`[AUTOMATION_WEBHOOK] status=sent assessment=${assessmentId}`)
+    return { status: 'sent' as const, httpStatus: response.status }
+  } catch (error) {
+    console.error(`[AUTOMATION_WEBHOOK] unexpected_error assessment=${assessmentId} type=${error instanceof Error ? error.name : 'Error'}`)
+    return { status: 'failed' as const }
+  }
+}
+
 async function syncContactToGHL({ contact, context, result, answers, assessmentId }: {
   contact: JsonRecord
   context: JsonRecord
@@ -77,12 +150,6 @@ async function syncContactToGHL({ contact, context, result, answers, assessmentI
       `pilar-principal-${String(result?.primary || 'unknown').toLowerCase()}`,
       `pilar-secundario-${String(result?.secondary || 'none').toLowerCase()}`,
     ],
-    customFields: [
-      { id: '5WmdZvesl8vOWjzZtYMN', fieldValue: String(result?.confidence ?? '') },
-      { id: 'L0R2af2aKSD6RyZQC097', fieldValue: String(result?.primary ?? '') },
-      { id: 'RZZqkudNeEVxWQOKJ725', fieldValue: String(result?.secondary ?? '') },
-      { id: 'wo4bU46ZocgUoqeH6NUm', fieldValue: new Date().toISOString().slice(0, 10) },
-    ].filter((field) => field.fieldValue !== ''),
   }
   // The current questionnaire does not collect a phone number or WhatsApp consent.
   // Do not invent either value or initiate WhatsApp outreach.
@@ -220,14 +287,31 @@ app.post('/api/assessments', async (req, res) => {
         if (Array.isArray(rows) && rows.length === 1) {
           const saved = rows[0] as JsonRecord
           const parse = (value: unknown) => typeof value === 'string' ? JSON.parse(value) : value
+          const savedContact = parse(saved.contact_json) as JsonRecord
+          const savedContext = parse(saved.context_json) as JsonRecord
+          const savedAnswers = parse(saved.answers_json) as JsonRecord
+          const savedResult = parse(saved.result_json) as JsonRecord
           const retrySync = await syncContactToGHL({
-            contact: parse(saved.contact_json) as JsonRecord,
-            context: parse(saved.context_json) as JsonRecord,
-            answers: parse(saved.answers_json) as JsonRecord,
-            result: parse(saved.result_json) as JsonRecord,
+            contact: savedContact,
+            context: savedContext,
+            answers: savedAnswers,
+            result: savedResult,
             assessmentId: String(saved.id),
           })
-          return res.status(200).json({ ok: true, assessmentId: submissionId, duplicate: true, syncStatus: retrySync.status })
+          const automation = await sendAssessmentToAutomation({
+            contact: savedContact,
+            context: savedContext,
+            answers: savedAnswers,
+            result: savedResult,
+            assessmentId: String(saved.id),
+          })
+          return res.status(200).json({
+            ok: true,
+            assessmentId: submissionId,
+            duplicate: true,
+            syncStatus: retrySync.status,
+            automationStatus: automation.status,
+          })
         }
       } catch { /* use generic persistence error */ }
     }
@@ -243,10 +327,18 @@ app.post('/api/assessments', async (req, res) => {
     answers,
     assessmentId: submissionId,
   })
+  const automation = await sendAssessmentToAutomation({
+    contact: contact ?? {},
+    context: context ?? {},
+    result,
+    answers,
+    assessmentId: submissionId,
+  })
   return res.status(201).json({
     ok: true,
     assessmentId: submissionId,
     syncStatus: ghlSync.status,
+    automationStatus: automation.status,
   })
 })
 
@@ -271,14 +363,32 @@ app.post('/api/diagnostics/ghl/:id', async (req, res) => {
     if (!Array.isArray(rows) || rows.length === 0) return res.status(404).json({ error: 'Assessment not found.' })
     const row = rows[0] as JsonRecord
     const parse = (value: unknown) => typeof value === 'string' ? JSON.parse(value) : value
+    const savedContact = parse(row.contact_json) as JsonRecord
+    const savedContext = parse(row.context_json) as JsonRecord
+    const savedAnswers = parse(row.answers_json) as JsonRecord
+    const savedResult = parse(row.result_json) as JsonRecord
     const sync = await syncContactToGHL({
-      contact: parse(row.contact_json) as JsonRecord,
-      context: parse(row.context_json) as JsonRecord,
-      answers: parse(row.answers_json) as JsonRecord,
-      result: parse(row.result_json) as JsonRecord,
+      contact: savedContact,
+      context: savedContext,
+      answers: savedAnswers,
+      result: savedResult,
       assessmentId: String(row.id),
     })
-    return res.json({ assessmentId: row.id, database: 'found', crmSync: sync.status, contactId: 'contactId' in sync ? sync.contactId : null, noteStatus: 'noteStatus' in sync ? sync.noteStatus : null })
+    const automation = await sendAssessmentToAutomation({
+      contact: savedContact,
+      context: savedContext,
+      answers: savedAnswers,
+      result: savedResult,
+      assessmentId: String(row.id),
+    })
+    return res.json({
+      assessmentId: row.id,
+      database: 'found',
+      crmSync: sync.status,
+      automationStatus: automation.status,
+      contactId: 'contactId' in sync ? sync.contactId : null,
+      noteStatus: 'noteStatus' in sync ? sync.noteStatus : null,
+    })
   } catch (error) {
     console.error(`[CRM_DIAGNOSTIC] failed assessment=${req.params.id} type=${error instanceof Error ? error.name : 'Error'}`)
     return res.status(503).json({ error: 'The diagnostic could not be completed.' })
