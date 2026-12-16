@@ -298,19 +298,14 @@ app.post('/api/assessments', async (req, res) => {
             result: savedResult,
             assessmentId: String(saved.id),
           })
-          const automation = await sendAssessmentToAutomation({
-            contact: savedContact,
-            context: savedContext,
-            answers: savedAnswers,
-            result: savedResult,
-            assessmentId: String(saved.id),
-          })
+          // Do not re-fire the email automation for a duplicate browser submission.
+          // The protected diagnostic replay endpoint can retry delivery deliberately.
           return res.status(200).json({
             ok: true,
             assessmentId: submissionId,
             duplicate: true,
             syncStatus: retrySync.status,
-            automationStatus: automation.status,
+            automationStatus: 'skipped_duplicate',
           })
         }
       } catch { /* use generic persistence error */ }
