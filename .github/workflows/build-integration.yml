@@ -3,10 +3,10 @@ name: Build prediagnostic integration branch
 on:
   push:
     branches:
-      - feature/ghl-email-integration
+      - feature/restore-ghl-on-modern-app
   pull_request:
     branches:
-      - feature/ghl-email-integration
+      - feature/restore-ghl-on-modern-app
 
 jobs:
   build:
@@ -20,5 +20,7 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: npm install
+      - name: TypeScript validation
+        run: npm run lint
       - name: Build frontend
         run: npm run build
