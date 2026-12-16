@@ -61,7 +61,7 @@ async function sendAssessmentToAutomation({ contact, context, result, answers, a
     }
 
     const fullName = String(contact?.name || '').trim()
-    const nameParts = fullName.split(/\\s+/).filter(Boolean)
+    const nameParts = fullName.split(/\s+/).filter(Boolean)
     const answersForEmail = Object.entries(answers).map(([questionId, answerId]) => {
       const question = questions.find((item) => item.id === questionId)
       const option = question?.options.find((item) => item.id === answerId)
