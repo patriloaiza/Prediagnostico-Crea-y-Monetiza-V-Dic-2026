@@ -40,13 +40,13 @@ app.post('/api/assessments', async (req, res) => {
   const { submissionId, contact, context, answers, result } = body
   const email = typeof contact?.email === 'string' ? contact.email.trim().toLowerCase() : ''
 
-  if (!submissionId || typeof submissionId !== 'string' || submissionId.length > 36) {
+  if (typeof submissionId !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(submissionId)) {
     return res.status(400).json({ ok: false, error: 'invalid_submission_id' })
   }
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return res.status(400).json({ ok: false, error: 'invalid_email' })
   }
-  if (!answers || typeof answers !== 'object' || Array.isArray(answers) ||
+  if (!answers || typeof answers !== 'object' || Array.isArray(answers) || Object.keys(answers).length !== 14 ||
       !result || typeof result !== 'object' || Array.isArray(result)) {
     return res.status(400).json({ ok: false, error: 'invalid_assessment_payload' })
   }
