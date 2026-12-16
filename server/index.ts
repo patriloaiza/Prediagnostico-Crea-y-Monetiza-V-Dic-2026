@@ -77,6 +77,12 @@ async function syncContactToGHL({ contact, context, result, answers, assessmentI
       `pilar-principal-${String(result?.primary || 'unknown').toLowerCase()}`,
       `pilar-secundario-${String(result?.secondary || 'none').toLowerCase()}`,
     ],
+    customFields: [
+      { id: '5WmdZvesl8vOWjzZtYMN', fieldValue: String(result?.confidence ?? '') },
+      { id: 'L0R2af2aKSD6RyZQC097', fieldValue: String(result?.primary ?? '') },
+      { id: 'RZZqkudNeEVxWQOKJ725', fieldValue: String(result?.secondary ?? '') },
+      { id: 'wo4bU46ZocgUoqeH6NUm', fieldValue: new Date().toISOString().slice(0, 10) },
+    ].filter((field) => field.fieldValue !== ''),
   }
   // The current questionnaire does not collect a phone number or WhatsApp consent.
   // Do not invent either value or initiate WhatsApp outreach.
@@ -207,9 +213,21 @@ app.post('/api/assessments', async (req, res) => {
   } catch (error) {
     if (error && typeof error === 'object' && 'code' in error && error.code === 'ER_DUP_ENTRY') {
       try {
-        const [rows] = await pool.execute('SELECT id FROM assessments WHERE id = ? AND email = ? LIMIT 1', [submissionId, email])
+        const [rows] = await pool.execute(
+          'SELECT id, contact_json, answers_json, result_json, context_json FROM assessments WHERE id = ? AND email = ? LIMIT 1',
+          [submissionId, email],
+        )
         if (Array.isArray(rows) && rows.length === 1) {
-          return res.status(200).json({ ok: true, assessmentId: submissionId, duplicate: true, syncStatus: 'not_replayed' })
+          const saved = rows[0] as JsonRecord
+          const parse = (value: unknown) => typeof value === 'string' ? JSON.parse(value) : value
+          const retrySync = await syncContactToGHL({
+            contact: parse(saved.contact_json) as JsonRecord,
+            context: parse(saved.context_json) as JsonRecord,
+            answers: parse(saved.answers_json) as JsonRecord,
+            result: parse(saved.result_json) as JsonRecord,
+            assessmentId: String(saved.id),
+          })
+          return res.status(200).json({ ok: true, assessmentId: submissionId, duplicate: true, syncStatus: retrySync.status })
         }
       } catch { /* use generic persistence error */ }
     }
