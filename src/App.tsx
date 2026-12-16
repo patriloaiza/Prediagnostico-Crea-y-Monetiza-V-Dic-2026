@@ -349,7 +349,7 @@ function App() {
         <div><span className="point-icon"><Sparkles size={20}/></span><div><strong>Una lectura psicológica y estratégica</strong><p>Reconoceremos posibles patrones, barreras y oportunidades sin etiquetarte.</p></div></div>
         <div><span className="point-icon"><Check size={20}/></span><div><strong>Una ruta de solución priorizada</strong><p>Comprenderás qué trabajar primero y qué puede venir después.</p></div></div>
       </div>
-      <div className="privacy-note">Versión de prueba: tus respuestas se procesan en esta sesión del navegador. No se envían a GHL, no se envían correos y no se guardan en un servidor.</div>
+      <div className="privacy-note">Al completar el prediagnóstico, tus datos de contacto, contexto y respuestas se enviarán de forma segura al servidor para guardar tu evaluación. No se enviarán correos en esta etapa.</div>
       <button className="button primary start" onClick={() => setStep(-1)}>Comenzar mi reflexión <ArrowRight size={17}/></button>
     </section> : step === -1 ? <section className="context-form">
       <div className="question-kicker">PASO INICIAL · CONTEXTO PROFESIONAL Y COMERCIAL</div>
@@ -367,7 +367,7 @@ function App() {
       </div>
       {contextError && <p className="context-error">{contextError}</p>}
       <div className="question-nav"><button className="button secondary" onClick={()=>setStep(-2)}><ArrowLeft size={16}/> Anterior</button><button className="button primary" onClick={()=>{if(!context.name.trim()||!context.email.trim()||!context.profession.trim()||!context.audience.trim()||!context.businessModel||!context.clientSituation){setContextError('Completa nombre, correo, profesión, a quién ayudas, modelo comercial y situación con clientes para continuar.');return} if(!isValidEmail(context.email)){setContextError('Revisa el formato del correo electrónico.');return} setContextError('');setStep(0)}}>Continuar a las 14 preguntas <ArrowRight size={16}/></button></div>
-      <p className="save-note">En esta prueba no se transmite ni almacena esta información. La conexión con GHL se implementará en una etapa posterior.</p>
+      <p className="save-note">Tus datos se guardarán al finalizar el cuestionario. Se utilizarán para preparar tu lectura y dar seguimiento a tu solicitud.</p>
     </section> : <section className="questionnaire">
       <div className="progress-meta"><span>PREGUNTA {step + 1} DE {questions.length}</span><span>{Math.round((answeredCount / questions.length) * 100)}% completado</span></div>
       <div className="progress-track"><div className="progress-fill" style={{ width: ((step + 1) / questions.length * 100) + '%' }}/></div>
