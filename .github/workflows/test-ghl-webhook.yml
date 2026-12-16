@@ -24,13 +24,13 @@ jobs:
             --data-binary @- <<'JSON'
           {
             "event": "prediagnostico.completed",
-            "assessmentId": "TEST-ONLY-20261216-001",
-            "submittedAt": "2026-12-16T20:00:00.000Z",
+            "assessmentId": "TEST-ONLY-20261216-002",
+            "submittedAt": "2026-12-16T21:30:00.000Z",
             "contact": {
-              "name": "Contacto de prueba",
+              "name": "Contacto prueba dos",
               "firstName": "Contacto",
-              "lastName": "de prueba",
-              "email": "prueba-webhook@example.com",
+              "lastName": "prueba dos",
+              "email": "prueba-contacto-02@example.com",
               "profession": "Profesional de prueba",
               "brand": "Marca ficticia",
               "role": "Consultor de prueba"
@@ -44,7 +44,7 @@ jobs:
               "primaryPillar": "P1",
               "secondaryPillar": "P2",
               "confidenceLevel": "Prueba",
-              "summary": "Resultado ficticio. No corresponde a una evaluación real.",
+              "summary": "Segunda prueba ficticia para validar la acción Crear/Actualizar contacto en GHL.",
               "scores": {"P1": 60, "P2": 45, "P3": 30, "P4": 20, "P5": 10}
             },
             "answers": [
