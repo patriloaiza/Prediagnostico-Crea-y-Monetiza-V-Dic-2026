@@ -3,6 +3,7 @@ import express from 'express'
 import mysql from 'mysql2/promise'
 import path from 'node:path'
 import { timingSafeEqual } from 'node:crypto'
+import { questions } from '../src/data/questions'
 
 const app = express()
 app.disable('x-powered-by')
@@ -30,7 +31,13 @@ const pool = mysql.createPool({
 type JsonRecord = Record<string, any>
 
 function readableAnswers(answers: JsonRecord = {}) {
-  return Object.entries(answers).map(([questionId, answerId]) => `${questionId}: ${String(answerId)}`)
+  return Object.entries(answers).map(([questionId, answerId]) => {
+    const question = questions.find((item) => item.id === questionId)
+    const option = question?.options.find((item) => item.id === answerId)
+    return question && option
+      ? `${questionId}. ${question.title}\\nRespuesta: ${option.label}`
+      : `${questionId}: ${String(answerId)}`
+  })
 }
 
 async function syncContactToGHL({ contact, context, result, answers, assessmentId }: {
