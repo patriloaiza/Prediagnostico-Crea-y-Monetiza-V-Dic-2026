@@ -112,7 +112,7 @@ async function syncContactToGHL({ contact, context, result, answers, assessmentI
       ? result.scores.map((item: JsonRecord) => `${item.pillar}: ${item.score}`).join(' | ')
       : 'No disponibles'
     const contextLines = [
-      ['Profesión', context?.profession],
+      ['Profesión', contact?.profession],
       ['Audiencia', context?.audience],
       ['Modelo de negocio', context?.businessModel],
       ['Situación actual', context?.clientSituation],
