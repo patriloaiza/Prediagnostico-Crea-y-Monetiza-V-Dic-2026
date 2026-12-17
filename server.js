@@ -4,6 +4,8 @@ import mysql from 'mysql2/promise';
 import { randomUUID, timingSafeEqual } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { calculateResult } from './src/engine.ts';
+import { questions } from './src/data/questions.ts';
 
 dotenv.config();
 const app = express();
@@ -96,7 +98,16 @@ async function sendPrediagnosticWebhook({ contact, context, result, answers, ans
     brand: context?.brand || '',
     role: context?.role || '',
     name: context?.name || '',
-    email: context?.email || ''
+    email: context?.email || '',
+    expertiseBase: context?.expertiseBase || '',
+    serviceExpectation: context?.serviceExpectation || '',
+    paymentModel: context?.paymentModel || '',
+    outcomeExpectation: context?.outcomeExpectation || '',
+    sectorFit: context?.sectorFit || '',
+    aiReadiness: context?.aiReadiness || '',
+    implementationCommitment: context?.implementationCommitment || '',
+    budgetReadiness: context?.budgetReadiness || '',
+    visibilityPreference: context?.visibilityPreference || ''
   };
   const resultPayload = {
     primaryPillar: String(result?.primary || ''),
@@ -109,8 +120,27 @@ async function sendPrediagnosticWebhook({ contact, context, result, answers, ans
       P3: scoreByPillar.P3 ?? '',
       P4: scoreByPillar.P4 ?? '',
       P5: scoreByPillar.P5 ?? ''
-    }
+    },
+    directScores: Object.fromEntries(scoreItems.map(item => [String(item?.pillar || '').toUpperCase(), item?.directScore ?? ''])),
+    notes: Array.isArray(result?.notes) ? result.notes : [],
+    fit: result?.fit && typeof result.fit === 'object' ? result.fit : null,
+    answeredWeight: result?.answeredWeight ?? null,
+    totalWeight: result?.totalWeight ?? null,
+    missingEssentials: Array.isArray(result?.missingEssentials) ? result.missingEssentials : []
   };
+
+  const ghlReadableSummary = [
+    normalizedAnswers,
+    '',
+    'LECTURA ESTRATÉGICA',
+    `Prioridad: ${resultPayload.primaryPillar || 'pendiente'}`,
+    `Segunda prioridad: ${resultPayload.secondaryPillar || 'pendiente'}`,
+    `Confianza: ${resultPayload.confidenceLevel || 'pendiente'}`,
+    `Afinidad comparativa: ${scoreItems.map(item => `${item.pillar} ${item.score}`).join(' | ')}`,
+    `Afinidad directa: ${scoreItems.map(item => `${item.pillar} ${item.directScore ?? 'N/D'}`).join(' | ')}`,
+    (Array.isArray(result?.notes) ? result.notes : []).map(note => `[ ${note.severity || 'nota'} ] ${note.message || ''}`).join('\n'),
+    result?.fit ? `REVISIÓN DE ENCAJE: ${result.fit.status || 'pendiente'}\n${(result.fit.alerts || []).map(alert => `${alert.title}: ${alert.detail} Pregunta: ${alert.meetingQuestion}`).join('\n')}\n${(result.fit.pending || []).map(item => `Pendiente: ${item}`).join('\n')}` : ''
+  ].filter(Boolean).join('\n');
 
   const payload = {
     event: 'prediagnostico.completed',
@@ -126,7 +156,22 @@ async function sendPrediagnosticWebhook({ contact, context, result, answers, ans
     scores: JSON.stringify(scoreItems),
     resultUrl,
     bookingUrl: 'https://api.leadconnectorhq.com/widget/bookings/agenda-servicios-06578367-33f3-40ae-aa8a-94320dd27b99',
-    answerSummary: normalizedAnswers,
+    answerSummary: ghlReadableSummary,
+    diagnosticSummary: [
+      `Prioridad: ${resultPayload.primaryPillar || 'pendiente'}`,
+      `Segunda prioridad: ${resultPayload.secondaryPillar || 'pendiente'}`,
+      `Confianza: ${resultPayload.confidenceLevel || 'pendiente'}`,
+      `Afinidad comparativa: ${scoreItems.map(item => `${item.pillar} ${item.score}`).join(' | ')}`,
+      `Afinidad directa: ${scoreItems.map(item => `${item.pillar} ${item.directScore ?? 'N/D'}`).join(' | ')}`
+    ].join('\n'),
+    notesSummary: (Array.isArray(result?.notes) ? result.notes : []).map(note => `[${note.severity || 'nota'}] ${note.message || ''}`).join('\n'),
+    fitSummary: result?.fit && typeof result.fit === 'object'
+      ? [
+          `Estado: ${result.fit.status || 'pendiente'}`,
+          ...(Array.isArray(result.fit.alerts) ? result.fit.alerts.map(alert => `${alert.level || 'info'} · ${alert.title || ''}: ${alert.detail || ''} Pregunta: ${alert.meetingQuestion || ''}`) : []),
+          ...(Array.isArray(result.fit.pending) ? result.fit.pending.map(item => `Pendiente: ${item}`) : [])
+        ].join('\n')
+      : '',
     context: contextPayload,
     result: resultPayload,
     submittedAt: completedAt,
@@ -163,6 +208,14 @@ async function sendPrediagnosticWebhook({ contact, context, result, answers, ans
 
 app.post('/api/assessments', async (req, res) => {
   const { contact, answers, answerSummary, result, context, attribution } = req.body || {};
+  const normalizedContext = {
+    ...(context || {}),
+    clientSituation: ({ 'Aún no tengo clientes de pago': 'none', 'Clientes esporádicos o irregulares': 'irregular', 'Clientes de manera recurrente': 'recurring', 'Tengo demanda, pero mi capacidad es limitada': 'demand_limited', 'Estoy en transición o redefiniendo mi actividad': 'transition' })[context?.clientSituation] || context?.clientSituation,
+    businessModel: context?.businessModel === 'Aún no comercializo una oferta' ? 'none' : context?.businessModel,
+  };
+  const trustedResult = answers && typeof answers === 'object'
+    ? calculateResult(questions, answers, normalizedContext)
+    : null;
   const email = contact?.email || context?.email;
   if (!email || typeof email !== 'string' || !/^\S+@\S+\.\S+$/.test(email)) {
     return res.status(400).json({ error: 'A valid contact email is required.' });
@@ -183,6 +236,8 @@ app.post('/api/assessments', async (req, res) => {
   if (Object.keys(answers).length !== 14) {
     return res.status(400).json({ error: 'All 14 questionnaire answers are required.' });
   }
+  const invalidAnswer = questions.some(question => !question.options.some(option => option.id === answers[question.id]));
+  if (invalidAnswer) return res.status(400).json({ error: 'One or more questionnaire answers are invalid.' });
 
   const assessmentId = randomUUID();
   try {
@@ -194,7 +249,7 @@ app.post('/api/assessments', async (req, res) => {
         email.trim().toLowerCase(),
         JSON.stringify(contact || {}),
         JSON.stringify(answers),
-        JSON.stringify(result),
+        JSON.stringify(trustedResult),
         JSON.stringify({ ...(context || {}), attribution: attribution || {} })
       ]
     );
@@ -203,7 +258,7 @@ app.post('/api/assessments', async (req, res) => {
 
     const resultUrl = String(process.env.APP_URL || 'https://app.soypatricialoaiza.com').replace(/\/$/, '') + '/resultado/' + assessmentId;
     const ghlWebhook = await sendPrediagnosticWebhook({
-      contact, context, result, answers, answerSummary, attribution, assessmentId, resultUrl
+      contact, context, result: trustedResult, answers, answerSummary, attribution, assessmentId, resultUrl
     });
     console.info(`[GHL_WEBHOOK] stage=completed assessment=${assessmentId} status=${ghlWebhook.status}`);
 
