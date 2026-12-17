@@ -142,6 +142,21 @@ async function sendPrediagnosticWebhook({ contact, context, result, answers, ans
     resultUrl,
     bookingUrl: 'https://api.leadconnectorhq.com/widget/bookings/agenda-servicios-06578367-33f3-40ae-aa8a-94320dd27b99',
     answerSummary: normalizedAnswers,
+    diagnosticSummary: [
+      `Prioridad: ${resultPayload.primaryPillar || 'pendiente'}`,
+      `Segunda prioridad: ${resultPayload.secondaryPillar || 'pendiente'}`,
+      `Confianza: ${resultPayload.confidenceLevel || 'pendiente'}`,
+      `Afinidad comparativa: ${scoreItems.map(item => `${item.pillar} ${item.score}`).join(' | ')}`,
+      `Afinidad directa: ${scoreItems.map(item => `${item.pillar} ${item.directScore ?? 'N/D'}`).join(' | ')}`
+    ].join('\\n'),
+    notesSummary: (Array.isArray(result?.notes) ? result.notes : []).map(note => `[${note.severity || 'nota'}] ${note.message || ''}`).join('\\n'),
+    fitSummary: result?.fit && typeof result.fit === 'object'
+      ? [
+          `Estado: ${result.fit.status || 'pendiente'}`,
+          ...(Array.isArray(result.fit.alerts) ? result.fit.alerts.map(alert => `${alert.level || 'info'} · ${alert.title || ''}: ${alert.detail || ''} Pregunta: ${alert.meetingQuestion || ''}`) : []),
+          ...(Array.isArray(result.fit.pending) ? result.fit.pending.map(item => `Pendiente: ${item}`) : [])
+        ].join('\\n')
+      : '',
     context: contextPayload,
     result: resultPayload,
     submittedAt: completedAt,
