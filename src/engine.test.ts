@@ -53,3 +53,43 @@ test('una contradicción entre contexto y pagos recientes queda señalada', () =
   assert.ok(result.notes.some(note => note.code === 'CONTEXT_CLIENTS_MISMATCH'))
   assert.ok(result.fit.alerts.some(alert => alert.code === 'CONTEXT_CLIENTS_MISMATCH'))
 })
+
+const p3Answers: Answers = {
+  Q1:'experience', Q2:'defined', Q3:'different', Q4:'some',
+  Q5:'unclear', Q6:'rare', Q7:'ready', Q8:'assets',
+  Q9:'transferable', Q10:'p3', Q11:'communication', Q12:'consistency',
+  Q13:'social', Q14:'content',
+}
+const p4Answers: Answers = {
+  Q1:'time', Q2:'validated', Q3:'secure', Q4:'many',
+  Q5:'authority', Q6:'system', Q7:'overload', Q8:'method',
+  Q9:'tacit', Q10:'p4', Q11:'capacity', Q12:'time',
+  Q13:'clients', Q14:'evolution',
+}
+const p5Answers: Answers = {
+  Q1:'consolidated', Q2:'validated', Q3:'secure', Q4:'many',
+  Q5:'authority', Q6:'system', Q7:'tools', Q8:'assets',
+  Q9:'transferable', Q10:'p5', Q11:'infrastructure', Q12:'systems',
+  Q13:'tools', Q14:'ecosystem',
+}
+
+test('P3 puede ser prioridad cuando la oferta está definida y las señales de contenido coinciden', () => {
+  const result = calculateResult(questions, p3Answers)
+  assert.equal(result.primary, 'P3')
+})
+
+test('P4 puede ser prioridad cuando cumple sus condiciones de elegibilidad', () => {
+  const result = calculateResult(questions, p4Answers)
+  assert.equal(result.primary, 'P4')
+})
+
+test('P5 puede ser prioridad cuando existen señales tecnológicas concretas', () => {
+  const result = calculateResult(questions, p5Answers)
+  assert.equal(result.primary, 'P5')
+})
+
+test('una contradicción sobre clientes impide habilitar P4', () => {
+  const result = calculateResult(questions, p4Answers, { clientSituation: 'none' })
+  assert.notEqual(result.primary, 'P4')
+  assert.ok(result.notes.some(note => note.code === 'CONTEXT_CLIENTS_MISMATCH'))
+})
