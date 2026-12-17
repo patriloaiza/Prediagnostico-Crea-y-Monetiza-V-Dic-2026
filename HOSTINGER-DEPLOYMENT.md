@@ -23,7 +23,7 @@ Configurar en el panel de Node.js de Hostinger (no subir secretos a GitHub):
 3. En una base existente que ya tenga `assessments`, ejecutar una sola vez `database/migrations/001_create_ghl_sync_jobs.sql`.
 4. Ejecutar una sola vez `database/migrations/002_add_booking_analytics_fields.sql` para registrar reservas y resultados de correo.
 5. Configurar las variables DB_* en la aplicación Node.js.
-6. No eliminar ni recrear `assessments`: contiene el historial de evaluaciones.
+6. Antes de abrir el formulario al público, si la base contiene exclusivamente pruebas y ya se verificó una copia de seguridad, se puede reinicializar para comenzar con datos limpios. Después de iniciar la captura real, no eliminar ni recrear `assessments`: será el histórico de evaluaciones.
 
 Cada envío se guarda primero en `assessments` y, dentro de la misma transacción, se crea una tarea en `ghl_sync_jobs`. Si GHL falla, la evaluación no se pierde: la tarea queda pendiente y el servidor reintenta con espera incremental. Las tareas interrumpidas por un reinicio se recuperan automáticamente. La tabla `assessments` también reserva campos para `booking_status`, `booked_at`, `booking_id` y `email_outcome`, de modo que más adelante podamos medir la conversión de prediagnóstico a cita y los resultados de seguimiento.
 
@@ -37,7 +37,7 @@ Cada envío se guarda primero en `assessments` y, dentro de la misma transacció
 ## Endpoints preparados
 - GET /api/health — verifica servidor y conexión MySQL.
 - POST /api/assessments — persiste contacto, contexto, respuestas y resultado; crea una tarea de sincronización durable y devuelve identificador único.
-- GET /api/assessments/:id — recupera el resultado asociado al identificador.
+- GET /api/assessments/:id — recupera el resultado asociado al identificador y expone únicamente el contexto profesional necesario para la pantalla, no datos de contacto ni consentimientos.
 
 ## Pendiente antes de producción
 - Confirmar que la versión desplegada del formulario React utiliza POST /api/assessments.
@@ -46,3 +46,4 @@ Cada envío se guarda primero en `assessments` y, dentro de la misma transacció
 - Configurar GHL_PRIVATE_INTEGRATION_TOKEN y GHL_LOCATION_ID en Hostinger; el servidor hace upsert del contacto y crea/actualiza una nota idempotente identificada por el ID de evaluación. La cola reintenta si GHL no responde o devuelve un error.
 - Probar con datos ficticios y confirmar `database: saved` y `crmSync: synced`. Verificar también que un fallo simulado en GHL deje la evaluación en MySQL y la tarea pendiente para reintento.
 - Añadir protección antiabuso, pruebas automatizadas y política de retención de datos.
+- Configurar una devolución autenticada de eventos desde GHL para actualizar `booking_status`, `booked_at`, `booking_id` y `email_outcome`; esos campos están creados, pero todavía no se alimentan automáticamente.
