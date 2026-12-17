@@ -381,8 +381,15 @@ app.post('/api/assessments', async (req, res) => {
   if (typeof context?.whatsappConsent !== 'boolean') {
     return res.status(400).json({ error: 'WhatsApp consent preference is required.' });
   }
-  if (Object.keys(answers).length !== 14) {
-    return res.status(400).json({ error: 'All 14 questionnaire answers are required.' });
+  const expectedQuestionIds = Object.keys(QUESTION_LABELS);
+  const receivedQuestionIds = Object.keys(answers);
+  const hasExactlyAllQuestions = receivedQuestionIds.length === expectedQuestionIds.length &&
+    expectedQuestionIds.every(questionId =>
+      Object.prototype.hasOwnProperty.call(answers, questionId) &&
+      Object.prototype.hasOwnProperty.call(QUESTION_LABELS[questionId].options, answers[questionId])
+    );
+  if (!hasExactlyAllQuestions) {
+    return res.status(400).json({ error: 'All 14 questionnaire answers must contain valid question and option identifiers.' });
   }
 
   const assessmentId = randomUUID();
@@ -480,11 +487,24 @@ app.get('/api/assessments/:id', async (req, res) => {
       [req.params.id]
     );
     if (!rows.length) return res.status(404).json({ error: 'Assessment not found.' });
+    const storedContext = typeof rows[0].context_json === 'string'
+      ? JSON.parse(rows[0].context_json)
+      : (rows[0].context_json || {});
+    // The result page only needs professional context. Never expose contact
+    // details, phone numbers, email addresses, or consent records in this endpoint.
+    const publicContext = {
+      profession: storedContext.profession || '',
+      audience: storedContext.audience || '',
+      businessModel: storedContext.businessModel || '',
+      clientSituation: storedContext.clientSituation || '',
+      brand: storedContext.brand || '',
+      role: storedContext.role || ''
+    };
     res.json({
       id: rows[0].id,
       answers: rows[0].answers_json,
       result: rows[0].result_json,
-      context: rows[0].context_json,
+      context: publicContext,
       createdAt: rows[0].created_at
     });
   } catch (error) {
