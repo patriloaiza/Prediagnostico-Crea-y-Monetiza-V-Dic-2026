@@ -36,7 +36,7 @@ function App() {
       })
       .catch(error => setSaveError(error instanceof Error ? error.message : 'No fue posible recuperar la evaluación.'))
   }, [])
-  const bookingUrl = (import.meta as any).env?.VITE_BOOKING_URL ?? ''
+  const bookingUrl = (import.meta as any).env?.VITE_BOOKING_URL || 'https://api.leadconnectorhq.com/widget/bookings/agenda-servicios-06578367-33f3-40ae-aa8a-94320dd27b99'
   const result = useMemo(() => calculateResult(questions, answers), [answers])
   const answeredCount = Object.keys(answers).length
   const current = questions[step]
