@@ -1,0 +1,27 @@
+name: Prediagnostico CI
+
+on:
+  push:
+    branches:
+      - feature/durable-assessment-sync
+  pull_request:
+    branches:
+      - deployment/hostinger-backend
+      - main
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install
+      - name: Check server JavaScript syntax
+        run: node --check server.js
+      - name: Build frontend
+        run: npm run build
