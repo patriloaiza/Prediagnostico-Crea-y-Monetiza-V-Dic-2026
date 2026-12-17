@@ -4,7 +4,7 @@ import mysql from 'mysql2/promise';
 import { randomUUID, timingSafeEqual } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { calculateResult } from './src/engine.ts';
+import { calculateResult, pillarInfo } from './src/engine.ts';
 import { questions } from './src/data/questions.ts';
 
 dotenv.config();
