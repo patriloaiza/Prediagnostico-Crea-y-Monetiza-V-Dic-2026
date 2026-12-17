@@ -73,6 +73,13 @@ const p5Answers: Answers = {
   Q13:'tools', Q14:'ecosystem',
 }
 
+test('los campos opcionales sin respuesta no generan alertas ni pendientes por defecto', () => {
+  const result = calculateResult(questions, p3Answers)
+  assert.equal(result.fit.status, 'clear')
+  assert.equal(result.fit.alerts.length, 0)
+  assert.equal(result.fit.pending.length, 0)
+})
+
 test('P3 puede ser prioridad cuando la oferta está definida y las señales de contenido coinciden', () => {
   const result = calculateResult(questions, p3Answers)
   assert.equal(result.primary, 'P3')
