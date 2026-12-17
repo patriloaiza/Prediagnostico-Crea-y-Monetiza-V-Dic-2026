@@ -49,7 +49,7 @@ Cada envío se guarda primero en `assessments` y, dentro de la misma transacció
 ## Endpoints preparados
 - GET /api/health — verifica servidor y conexión MySQL.
 - POST /api/assessments — persiste contacto, contexto, respuestas y resultado; crea una tarea de sincronización durable y devuelve identificador único.
-- GET /api/assessments/:id?token=... — recupera el resultado solo si se presenta el token aleatorio de acceso incluido en el enlace personal. En MySQL se conserva únicamente su hash; el endpoint no expone datos de contacto ni consentimientos.
+- GET /api/assessments/:id — recupera el resultado solo si se presenta el token aleatorio de acceso en el encabezado `Authorization: Bearer <token>`. El enlace personal lleva el token en el fragmento `#token=...`, que no se envía en la petición HTTP. En MySQL se conserva únicamente su hash; el endpoint no expone datos de contacto ni consentimientos.
 
 ## Pendiente antes de producción
 - Confirmar que la versión desplegada del formulario React utiliza POST /api/assessments.
