@@ -4,6 +4,8 @@ import mysql from 'mysql2/promise';
 import { randomUUID, timingSafeEqual } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { calculateResult } from './src/engine.ts';
+import { questions } from './src/data/questions.ts';
 
 dotenv.config();
 const app = express();
@@ -206,6 +208,14 @@ async function sendPrediagnosticWebhook({ contact, context, result, answers, ans
 
 app.post('/api/assessments', async (req, res) => {
   const { contact, answers, answerSummary, result, context, attribution } = req.body || {};
+  const normalizedContext = {
+    ...(context || {}),
+    clientSituation: ({ 'Aún no tengo clientes de pago': 'none', 'Clientes esporádicos o irregulares': 'irregular', 'Clientes de manera recurrente': 'recurring', 'Tengo demanda, pero mi capacidad es limitada': 'demand_limited', 'Estoy en transición o redefiniendo mi actividad': 'transition' })[context?.clientSituation] || context?.clientSituation,
+    businessModel: context?.businessModel === 'Aún no comercializo una oferta' ? 'none' : context?.businessModel,
+  };
+  const trustedResult = answers && typeof answers === 'object'
+    ? calculateResult(questions, answers, normalizedContext)
+    : null;
   const email = contact?.email || context?.email;
   if (!email || typeof email !== 'string' || !/^\S+@\S+\.\S+$/.test(email)) {
     return res.status(400).json({ error: 'A valid contact email is required.' });
@@ -226,6 +236,8 @@ app.post('/api/assessments', async (req, res) => {
   if (Object.keys(answers).length !== 14) {
     return res.status(400).json({ error: 'All 14 questionnaire answers are required.' });
   }
+  const invalidAnswer = questions.some(question => !question.options.some(option => option.id === answers[question.id]));
+  if (invalidAnswer) return res.status(400).json({ error: 'One or more questionnaire answers are invalid.' });
 
   const assessmentId = randomUUID();
   try {
@@ -237,7 +249,7 @@ app.post('/api/assessments', async (req, res) => {
         email.trim().toLowerCase(),
         JSON.stringify(contact || {}),
         JSON.stringify(answers),
-        JSON.stringify(result),
+        JSON.stringify(trustedResult),
         JSON.stringify({ ...(context || {}), attribution: attribution || {} })
       ]
     );
@@ -246,7 +258,7 @@ app.post('/api/assessments', async (req, res) => {
 
     const resultUrl = String(process.env.APP_URL || 'https://app.soypatricialoaiza.com').replace(/\/$/, '') + '/resultado/' + assessmentId;
     const ghlWebhook = await sendPrediagnosticWebhook({
-      contact, context, result, answers, answerSummary, attribution, assessmentId, resultUrl
+      contact, context, result: trustedResult, answers, answerSummary, attribution, assessmentId, resultUrl
     });
     console.info(`[GHL_WEBHOOK] stage=completed assessment=${assessmentId} status=${ghlWebhook.status}`);
 
