@@ -286,20 +286,20 @@ async function syncContactToGHL({ contact, context, result, answers, answerSumma
 
 
 async function sendPrediagnosticWebhook({ contact, context, result, answers, answerSummary, assessmentId, resultUrl }) {
-  const webhookUrl = process.env.GHL_PREDIAGNOSTIC_WEBHOOK_URL;
+  const webhookUrl = 'https://services.leadconnectorhq.com/hooks/RhqYezimtNPKgEtNidin/webhook-trigger/F9lADPkZbk79EAm4T2h7';
   if (!webhookUrl) {
     console.info(`[GHL_WEBHOOK] status=not_configured assessment=${assessmentId}`);
     return { status: 'not_configured' };
   }
 
   const fullName = String(contact?.name || context?.name || '').trim();
-  const nameParts = fullName.split(/\\s+/).filter(Boolean);
+  const nameParts = fullName.split(/\s+/).filter(Boolean);
   const normalizedAnswers = Array.isArray(answerSummary) && answerSummary.length
     ? answerSummary.map((item, index) => {
         if (typeof item === 'string') return `${index + 1}. ${item}`;
         return `${index + 1}. ${item?.question || ''}: ${item?.answer || ''}`;
       }).join('\\n')
-    : buildReadableAnswerSummary(answers).join('\\n');
+    : buildReadableAnswerSummary(answers).join('\n')
 
   const payload = {
     event: 'prediagnostico.completed',
