@@ -24,13 +24,14 @@ jobs:
             --data-binary @- <<'JSON'
           {
             "event": "prediagnostico.completed",
-            "assessmentId": "TEST-ONLY-20261216-002",
+            "assessmentId": "TEST-ONLY-20261217-003",
             "submittedAt": "2026-12-16T21:30:00.000Z",
             "contact": {
               "name": "Contacto prueba dos",
               "firstName": "Contacto",
               "lastName": "prueba dos",
-              "email": "prueba-contacto-02@example.com",
+              "email": "prueba-contacto-03@example.com",
+              "phone": "+573001234567",
               "profession": "Profesional de prueba",
               "brand": "Marca ficticia",
               "role": "Consultor de prueba"
