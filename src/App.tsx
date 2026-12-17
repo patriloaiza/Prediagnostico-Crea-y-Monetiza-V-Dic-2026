@@ -25,9 +25,9 @@ function App() {
   useEffect(() => {
     const match = window.location.pathname.match(/^\/resultado\/([0-9a-f-]{36})$/i)
     if (!match) return
-    const resultToken = new URLSearchParams(window.location.search).get('token')
+    const resultToken = new URLSearchParams(window.location.hash.slice(1)).get('token')
     if (!resultToken) { setSaveError('El enlace de resultados no es válido o está incompleto.'); return }
-    fetch(`/api/assessments/${match[1]}?token=${encodeURIComponent(resultToken)}`)
+    fetch(`/api/assessments/${match[1]}`, { headers: { Authorization: `Bearer ${resultToken}` } })
       .then(async response => {
         const data = await response.json()
         if (!response.ok) throw new Error(data.error || 'No fue posible recuperar la evaluación.')
