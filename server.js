@@ -417,7 +417,14 @@ app.post('/api/assessments', async (req, res) => {
     }
     console.info(`[ASSESSMENT] stage=database_and_outbox_saved assessment=${assessmentId}`);
 
-    const ghlSync = await processGhlSyncJob(jobId);
+    let ghlSync = { status: 'pending_retry' };
+    try {
+      ghlSync = await processGhlSyncJob(jobId);
+    } catch (syncError) {
+      // The assessment and outbox row are already committed. Never report a
+      // persistence failure merely because the external CRM is unavailable.
+      console.error(`[CRM_SYNC] stage=post_save_error assessment=${assessmentId} error_type=${syncError?.name || 'Error'}`);
+    }
     console.info(`[CRM_SYNC] stage=completed assessment=${assessmentId} status=${ghlSync.status}`);
 
     res.status(201).json({
