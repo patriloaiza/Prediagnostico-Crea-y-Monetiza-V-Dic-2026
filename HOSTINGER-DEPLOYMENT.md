@@ -17,10 +17,14 @@ Configurar en el panel de Node.js de Hostinger (no subir secretos a GitHub):
 - GHL_PRIVATE_INTEGRATION_TOKEN (token privado de la integración GHL; guardar solo en variables de entorno)
 - GHL_LOCATION_ID=RhqYezimtNPKgEtNidin
 
-## Base de datos
+## Base de datos y conservación de datos
 1. Crear una base MySQL y un usuario en Hostinger.
-2. Importar `database/schema.sql` desde phpMyAdmin.
-3. Configurar las variables DB_* en la aplicación Node.js.
+2. En una base nueva, importar `database/schema.sql` desde phpMyAdmin.
+3. En una base existente que ya tenga `assessments`, ejecutar una sola vez `database/migrations/001_create_ghl_sync_jobs.sql`.
+4. Configurar las variables DB_* en la aplicación Node.js.
+5. No eliminar ni recrear `assessments`: contiene el historial de evaluaciones.
+
+Cada envío se guarda primero en `assessments` y, dentro de la misma transacción, se crea una tarea en `ghl_sync_jobs`. Si GHL falla, la evaluación no se pierde: la tarea queda pendiente y el servidor reintenta con espera incremental. Las tareas interrumpidas por un reinicio se recuperan automáticamente.
 
 ## Aplicación
 - Subdominio: app.soypatricialoaiza.com
@@ -31,13 +35,13 @@ Configurar en el panel de Node.js de Hostinger (no subir secretos a GitHub):
 
 ## Endpoints preparados
 - GET /api/health — verifica servidor y conexión MySQL.
-- POST /api/assessments — persiste contacto, respuestas y resultado; devuelve identificador único.
+- POST /api/assessments — persiste contacto, contexto, respuestas y resultado; crea una tarea de sincronización durable y devuelve identificador único.
 - GET /api/assessments/:id — recupera el resultado asociado al identificador.
 
 ## Pendiente antes de producción
 - Conectar el formulario React a POST /api/assessments.
 - Implementar vista de resultado por identificador.
 - Validar consentimiento y política de tratamiento de datos personales.
-- Configurar GHL_PRIVATE_INTEGRATION_TOKEN y GHL_LOCATION_ID en Hostinger; el servidor hace upsert del contacto al guardar una evaluación y añade etiquetas con los pilares principal y secundario.
-- Probar el envío a GoHighLevel con datos ficticios y confirmar la respuesta `crmSync: synced`.
+- Configurar GHL_PRIVATE_INTEGRATION_TOKEN y GHL_LOCATION_ID en Hostinger; el servidor hace upsert del contacto y crea/actualiza una nota idempotente identificada por el ID de evaluación. La cola reintenta si GHL no responde o devuelve un error.
+- Probar con datos ficticios y confirmar `database: saved` y `crmSync: synced`. Verificar también que un fallo simulado en GHL deje la evaluación en MySQL y la tarea pendiente para reintento.
 - Añadir protección antiabuso, pruebas automatizadas y política de retención de datos.
