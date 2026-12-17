@@ -344,6 +344,10 @@ async function processGhlSyncJob(jobId) {
 async function drainPendingGhlSyncJobs() {
   try {
     const db = await getPool();
+    // Recover jobs left in processing after a server restart or timeout.
+    await db.execute(
+      "UPDATE ghl_sync_jobs SET status = 'pending', available_at = NOW(), updated_at = NOW() WHERE status = 'processing' AND updated_at < DATE_SUB(NOW(), INTERVAL 10 MINUTE)"
+    );
     const [jobs] = await db.execute(
       "SELECT id FROM ghl_sync_jobs WHERE status = 'pending' AND available_at <= NOW() ORDER BY created_at ASC LIMIT 10"
     );
