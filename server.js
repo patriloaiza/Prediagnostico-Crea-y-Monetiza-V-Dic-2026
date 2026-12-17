@@ -282,6 +282,61 @@ async function syncContactToGHL({ contact, context, result, answers, answerSumma
   return { status: 'failed' };
 }
 
+
+async function sendPrediagnosticWebhook({ contact, context, result, answers, answerSummary, assessmentId, resultUrl }) {
+  const webhookUrl = process.env.GHL_PREDIAGNOSTIC_WEBHOOK_URL;
+  if (!webhookUrl) {
+    console.info(`[GHL_WEBHOOK] status=not_configured assessment=${assessmentId}`);
+    return { status: 'not_configured' };
+  }
+
+  const fullName = String(contact?.name || context?.name || '').trim();
+  const nameParts = fullName.split(/\\s+/).filter(Boolean);
+  const normalizedAnswers = Array.isArray(answerSummary) && answerSummary.length
+    ? answerSummary.map((item, index) => {
+        if (typeof item === 'string') return `${index + 1}. ${item}`;
+        return `${index + 1}. ${item?.question || ''}: ${item?.answer || ''}`;
+      }).join('\\n')
+    : buildReadableAnswerSummary(answers).join('\\n');
+
+  const payload = {
+    event: 'prediagnostico.completed',
+    assessmentId,
+    email: String(contact?.email || context?.email || '').trim().toLowerCase(),
+    phone: String(contact?.phone || '').trim(),
+    firstName: nameParts[0] || 'Contacto',
+    lastName: nameParts.slice(1).join(' '),
+    fullName,
+    primaryPillar: String(result?.primary || ''),
+    secondaryPillar: String(result?.secondary || ''),
+    confidence: String(result?.confidence || ''),
+    scores: JSON.stringify(result?.scores || []),
+    resultUrl,
+    bookingUrl: 'https://api.leadconnectorhq.com/widget/bookings/agenda-servicios-06578367-33f3-40ae-aa8a-94320dd27b99',
+    answerSummary: normalizedAnswers,
+    context: JSON.stringify(context || {}),
+    completedAt: new Date().toISOString()
+  };
+
+  try {
+    const response = await fetch(webhookUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(10000)
+    });
+    if (!response.ok) {
+      console.error(`[GHL_WEBHOOK] status=failed assessment=${assessmentId} http=${response.status}`);
+      return { status: 'failed', httpStatus: response.status };
+    }
+    console.info(`[GHL_WEBHOOK] status=sent assessment=${assessmentId} http=${response.status}`);
+    return { status: 'sent', httpStatus: response.status };
+  } catch (error) {
+    console.error(`[GHL_WEBHOOK] status=error assessment=${assessmentId} error_type=${error?.name || 'Error'}`);
+    return { status: 'failed' };
+  }
+}
+
 app.post('/api/assessments', async (req, res) => {
   const { contact, answers, answerSummary, result, context } = req.body || {};
   const email = contact?.email || context?.email;
@@ -326,10 +381,17 @@ app.post('/api/assessments', async (req, res) => {
     });
     console.info(`[CRM_SYNC] stage=completed assessment=${assessmentId} status=${ghlSync.status}`);
 
+    const resultUrl = `${String(process.env.APP_URL || 'https://app.soypatricialoaiza.com').replace(/\\/$/, '')}/resultado/${assessmentId}`;
+    const ghlWebhook = await sendPrediagnosticWebhook({
+      contact, context, result, answers, answerSummary, assessmentId, resultUrl
+    });
+    console.info(`[GHL_WEBHOOK] stage=completed assessment=${assessmentId} status=${ghlWebhook.status}`);
+
     res.status(201).json({
       id: assessmentId,
-      resultUrl: `${process.env.APP_URL || ''}/resultado/${assessmentId}`,
-      crmSync: ghlSync.status
+      resultUrl,
+      crmSync: ghlSync.status,
+      ghlWebhook: ghlWebhook.status
     });
   } catch (error) {
     console.error('Assessment persistence failed:', error.message);
