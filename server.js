@@ -1,7 +1,7 @@
 import express from 'express';
 import dotenv from 'dotenv';
 import mysql from 'mysql2/promise';
-import { randomUUID, timingSafeEqual } from 'node:crypto';
+import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -83,7 +83,8 @@ async function syncContactToGHL({ contact, context, result, answers, answerSumma
   const tags = [
     'prediagnostico-crea-y-monetiza',
     `pilar-principal-${String(primary).toLowerCase()}`,
-    `pilar-secundario-${String(secondary).toLowerCase()}`
+    `pilar-secundario-${String(secondary).toLowerCase()}`,
+    ...(context?.whatsappConsent === true ? ['prediagnostico-whatsapp-consent'] : [])
   ];
 
   const payload = {
@@ -282,6 +283,86 @@ async function syncContactToGHL({ contact, context, result, answers, answerSumma
   return { status: 'failed' };
 }
 
+async function processGhlSyncJob(jobId) {
+  const db = await getPool();
+  const [claim] = await db.execute(
+    "UPDATE ghl_sync_jobs SET status = 'processing', attempts = attempts + 1, updated_at = NOW() WHERE id = ? AND status = 'pending' AND available_at <= NOW()",
+    [jobId]
+  );
+  if (!claim.affectedRows) return { status: 'already_claimed_or_not_due' };
+
+  try {
+    const [rows] = await db.execute(
+      `SELECT a.id, a.email, a.contact_json, a.answers_json, a.result_json, a.context_json
+       FROM ghl_sync_jobs j INNER JOIN assessments a ON a.id = j.assessment_id
+       WHERE j.id = ? LIMIT 1`,
+      [jobId]
+    );
+    if (!rows.length) {
+      await db.execute("UPDATE ghl_sync_jobs SET status = 'failed', last_error = 'assessment_not_found', updated_at = NOW() WHERE id = ?", [jobId]);
+      return { status: 'failed' };
+    }
+
+    const row = rows[0];
+    const parseJson = value => typeof value === 'string' ? JSON.parse(value) : value;
+    const contact = parseJson(row.contact_json) || { email: row.email };
+    const answers = parseJson(row.answers_json) || {};
+    const result = parseJson(row.result_json) || {};
+    const context = parseJson(row.context_json) || {};
+    const answerSummary = buildReadableAnswerSummary(answers).map(line => {
+      const [questionId, ...rest] = line.split('. ');
+      const text = rest.join('. ');
+      const split = text.split('\nRespuesta: ');
+      return { question: split[0] || questionId, answer: split[1] || '' };
+    });
+
+    const sync = await syncContactToGHL({ contact, context, result, answers, answerSummary, assessmentId: row.id });
+    if (sync.status === 'synced') {
+      await db.execute(
+        "UPDATE ghl_sync_jobs SET status = 'completed', last_error = NULL, completed_at = NOW(), updated_at = NOW() WHERE id = ?",
+        [jobId]
+      );
+      console.info(`[OUTBOX] stage=completed job=${jobId} assessment=${row.id}`);
+      return sync;
+    }
+
+    await db.execute(
+      "UPDATE ghl_sync_jobs SET status = 'pending', last_error = ?, available_at = DATE_ADD(NOW(), INTERVAL LEAST(POW(2, attempts), 60) MINUTE), updated_at = NOW() WHERE id = ?",
+      [String(sync.status || 'sync_incomplete').slice(0, 500), jobId]
+    );
+    console.warn(`[OUTBOX] stage=retry_scheduled job=${jobId} assessment=${row.id} status=${sync.status}`);
+    return sync;
+  } catch (error) {
+    await db.execute(
+      "UPDATE ghl_sync_jobs SET status = 'pending', last_error = ?, available_at = DATE_ADD(NOW(), INTERVAL LEAST(POW(2, attempts), 60) MINUTE), updated_at = NOW() WHERE id = ?",
+      [String(error?.message || 'unexpected_error').slice(0, 500), jobId]
+    );
+    console.error(`[OUTBOX] stage=retry_scheduled job=${jobId} error_type=${error?.name || 'Error'}`);
+    return { status: 'pending_retry' };
+  }
+}
+
+async function drainPendingGhlSyncJobs() {
+  try {
+    const db = await getPool();
+    // Recover jobs left in processing after a server restart or timeout.
+    await db.execute(
+      "UPDATE ghl_sync_jobs SET status = 'pending', available_at = NOW(), updated_at = NOW() WHERE status = 'processing' AND updated_at < DATE_SUB(NOW(), INTERVAL 10 MINUTE)"
+    );
+    const [jobs] = await db.execute(
+      "SELECT id FROM ghl_sync_jobs WHERE status = 'pending' AND available_at <= NOW() ORDER BY created_at ASC LIMIT 10"
+    );
+    for (const job of jobs) {
+      await processGhlSyncJob(job.id);
+    }
+  } catch (error) {
+    console.error(`[OUTBOX] stage=worker_error error_type=${error?.name || 'Error'}`);
+  }
+}
+
+setTimeout(() => { drainPendingGhlSyncJobs(); }, 10000);
+setInterval(() => { drainPendingGhlSyncJobs(); }, 60000);
+
 app.post('/api/assessments', async (req, res) => {
   const { contact, answers, answerSummary, result, context } = req.body || {};
   const email = contact?.email || context?.email;
@@ -301,35 +382,67 @@ app.post('/api/assessments', async (req, res) => {
   if (typeof context?.whatsappConsent !== 'boolean') {
     return res.status(400).json({ error: 'WhatsApp consent preference is required.' });
   }
-  if (Object.keys(answers).length !== 14) {
-    return res.status(400).json({ error: 'All 14 questionnaire answers are required.' });
+  const expectedQuestionIds = Object.keys(QUESTION_LABELS);
+  const receivedQuestionIds = Object.keys(answers);
+  const hasExactlyAllQuestions = receivedQuestionIds.length === expectedQuestionIds.length &&
+    expectedQuestionIds.every(questionId =>
+      Object.prototype.hasOwnProperty.call(answers, questionId) &&
+      Object.prototype.hasOwnProperty.call(QUESTION_LABELS[questionId].options, answers[questionId])
+    );
+  if (!hasExactlyAllQuestions) {
+    return res.status(400).json({ error: 'All 14 questionnaire answers must contain valid question and option identifiers.' });
   }
 
   const assessmentId = randomUUID();
+  const resultAccessToken = randomBytes(32).toString('hex');
+  const resultAccessTokenHash = createHash('sha256').update(resultAccessToken).digest('hex');
   try {
     const db = await getPool();
-    await db.execute(
-      'INSERT INTO assessments (id, email, contact_json, answers_json, result_json, context_json) VALUES (?, ?, ?, ?, ?, ?)',
-      [
-        assessmentId,
-        email.trim().toLowerCase(),
-        JSON.stringify(contact || {}),
-        JSON.stringify(answers),
-        JSON.stringify(result),
-        JSON.stringify(context || {})
-      ]
-    );
-    console.info(`[ASSESSMENT] stage=database_save_succeeded assessment=${assessmentId}`);
-    const ghlSync = await syncContactToGHL({ contact, context, result, answers, answerSummary, assessmentId }).catch(error => {
-      console.error(`[CRM_SYNC] stage=unexpected_error assessment=${assessmentId} error_type=${error?.name || 'Error'}`);
-      return { status: 'failed' };
-    });
+    const connection = await db.getConnection();
+    let jobId;
+    try {
+      await connection.beginTransaction();
+      await connection.execute(
+        'INSERT INTO assessments (id, email, contact_json, answers_json, result_json, context_json, result_token_hash) VALUES (?, ?, ?, ?, ?, ?, ?)',
+        [
+          assessmentId,
+          email.trim().toLowerCase(),
+          JSON.stringify(contact || {}),
+          JSON.stringify(answers),
+          JSON.stringify(result),
+          JSON.stringify(context || {}),
+          resultAccessTokenHash
+        ]
+      );
+      const [jobResult] = await connection.execute(
+        "INSERT INTO ghl_sync_jobs (assessment_id, status, available_at) VALUES (?, 'pending', NOW())",
+        [assessmentId]
+      );
+      jobId = jobResult.insertId;
+      await connection.commit();
+    } catch (saveError) {
+      await connection.rollback();
+      throw saveError;
+    } finally {
+      connection.release();
+    }
+    console.info(`[ASSESSMENT] stage=database_and_outbox_saved assessment=${assessmentId}`);
+
+    let ghlSync = { status: 'pending_retry' };
+    try {
+      ghlSync = await processGhlSyncJob(jobId);
+    } catch (syncError) {
+      // The assessment and outbox row are already committed. Never report a
+      // persistence failure merely because the external CRM is unavailable.
+      console.error(`[CRM_SYNC] stage=post_save_error assessment=${assessmentId} error_type=${syncError?.name || 'Error'}`);
+    }
     console.info(`[CRM_SYNC] stage=completed assessment=${assessmentId} status=${ghlSync.status}`);
 
     res.status(201).json({
       id: assessmentId,
-      resultUrl: `${process.env.APP_URL || ''}/resultado/${assessmentId}`,
-      crmSync: ghlSync.status
+      resultUrl: `${process.env.APP_URL || ''}/resultado/${assessmentId}#token=${resultAccessToken}`,
+      crmSync: ghlSync.status,
+      database: 'saved'
     });
   } catch (error) {
     console.error('Assessment persistence failed:', error.message);
@@ -354,13 +467,11 @@ app.post('/api/diagnostics/ghl/:id', async (req, res) => {
     );
     if (!rows.length) return res.status(404).json({ error: 'Assessment not found.' });
     const row = rows[0];
-    const parseJson = value => typeof value === 'string' ? JSON.parse(value) : value;
-    const contact = parseJson(row.contact_json) || { email: row.email };
-    const answers = parseJson(row.answers_json) || {};
-    const result = parseJson(row.result_json) || {};
-    const context = parseJson(row.context_json) || {};
+    const [jobs] = await db.execute('SELECT id FROM ghl_sync_jobs WHERE assessment_id = ? LIMIT 1', [row.id]);
+    if (!jobs.length) return res.status(409).json({ error: 'No integration job exists for this assessment.' });
+    await db.execute("UPDATE ghl_sync_jobs SET status = 'pending', available_at = NOW(), last_error = NULL, updated_at = NOW() WHERE id = ?", [jobs[0].id]);
     console.info(`[CRM_DIAGNOSTIC] stage=replay_started assessment=${row.id}`);
-    const sync = await syncContactToGHL({ contact, context, result, answers, assessmentId: row.id });
+    const sync = await processGhlSyncJob(jobs[0].id);
     console.info(`[CRM_DIAGNOSTIC] stage=replay_completed assessment=${row.id} status=${sync.status}`);
     return res.json({ assessmentId: row.id, database: 'found', crmSync: sync.status, contactId: sync.contactId || null, noteStatus: sync.noteStatus || 'not_reported', noteHttpStatus: sync.noteHttpStatus || null, verifyHttpStatus: sync.verifyHttpStatus || null });
   } catch (error) {
@@ -375,16 +486,37 @@ app.get('/api/assessments/:id', async (req, res) => {
   }
   try {
     const db = await getPool();
+    const authorization = String(req.get('authorization') || '');
+    const suppliedToken = authorization.startsWith('Bearer ') ? authorization.slice(7).trim() : '';
+    if (!/^[a-f0-9]{64}$/i.test(suppliedToken)) return res.status(404).json({ error: 'Assessment not found.' });
+    const suppliedHash = createHash('sha256').update(suppliedToken).digest();
     const [rows] = await db.execute(
-      'SELECT id, answers_json, result_json, context_json, created_at FROM assessments WHERE id = ? LIMIT 1',
+      'SELECT id, answers_json, result_json, context_json, created_at, result_token_hash FROM assessments WHERE id = ? LIMIT 1',
       [req.params.id]
     );
-    if (!rows.length) return res.status(404).json({ error: 'Assessment not found.' });
+    if (!rows.length || !rows[0].result_token_hash) return res.status(404).json({ error: 'Assessment not found.' });
+    const storedHash = Buffer.from(String(rows[0].result_token_hash), 'hex');
+    if (storedHash.length !== suppliedHash.length || !timingSafeEqual(storedHash, suppliedHash)) {
+      return res.status(404).json({ error: 'Assessment not found.' });
+    }
+    const storedContext = typeof rows[0].context_json === 'string'
+      ? JSON.parse(rows[0].context_json)
+      : (rows[0].context_json || {});
+    // The result page only needs professional context. Never expose contact
+    // details, phone numbers, email addresses, or consent records in this endpoint.
+    const publicContext = {
+      profession: storedContext.profession || '',
+      audience: storedContext.audience || '',
+      businessModel: storedContext.businessModel || '',
+      clientSituation: storedContext.clientSituation || '',
+      brand: storedContext.brand || '',
+      role: storedContext.role || ''
+    };
     res.json({
       id: rows[0].id,
       answers: rows[0].answers_json,
       result: rows[0].result_json,
-      context: rows[0].context_json,
+      context: publicContext,
       createdAt: rows[0].created_at
     });
   } catch (error) {
