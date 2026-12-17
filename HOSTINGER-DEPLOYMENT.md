@@ -18,12 +18,23 @@ Configurar en el panel de Node.js de Hostinger (no subir secretos a GitHub):
 - GHL_LOCATION_ID=RhqYezimtNPKgEtNidin
 
 ## Base de datos y conservación de datos
-1. Crear una base MySQL y un usuario en Hostinger.
-2. En una base nueva, importar `database/schema.sql` desde phpMyAdmin.
-3. En una base existente que ya tenga `assessments`, ejecutar una sola vez `database/migrations/001_create_ghl_sync_jobs.sql`.
-4. Ejecutar una sola vez `database/migrations/002_add_booking_analytics_fields.sql` para registrar reservas y resultados de correo.
-5. Configurar las variables DB_* en la aplicación Node.js.
-6. Antes de abrir el formulario al público, si la base contiene exclusivamente pruebas y ya se verificó una copia de seguridad, se puede reinicializar para comenzar con datos limpios. Después de iniciar la captura real, no eliminar ni recrear `assessments`: será el histórico de evaluaciones.
+
+**Elegir solo una de estas rutas; no combinar el esquema completo con las migraciones.**
+
+### Ruta A — Base MySQL nueva o reinicializada (recomendada antes del lanzamiento)
+1. Crear la base MySQL y su usuario en Hostinger.
+2. Importar `database/schema.sql` desde phpMyAdmin. Este archivo ya crea `assessments` con los campos de reservas y `ghl_sync_jobs`.
+3. No ejecutar las migraciones `001` ni `002`: duplicarían objetos o columnas que ya existen en el esquema completo.
+
+### Ruta B — Conservar una base existente con la tabla antigua `assessments`
+1. Hacer y verificar una copia de seguridad.
+2. Ejecutar una sola vez `database/migrations/001_create_ghl_sync_jobs.sql`.
+3. Ejecutar una sola vez `database/migrations/002_add_booking_analytics_fields.sql`.
+4. No importar encima `database/schema.sql` ni repetir las migraciones: están diseñadas para la estructura antigua y no son idempotentes.
+
+Después, configurar las variables DB_* en la aplicación Node.js.
+
+Si la base contiene exclusivamente datos de prueba, se puede optar por la Ruta A después de verificar la copia de seguridad. Una vez que comience la captura real, no eliminar ni recrear `assessments`: será el histórico de evaluaciones.
 
 Cada envío se guarda primero en `assessments` y, dentro de la misma transacción, se crea una tarea en `ghl_sync_jobs`. Si GHL falla, la evaluación no se pierde: la tarea queda pendiente y el servidor reintenta con espera incremental. Las tareas interrumpidas por un reinicio se recuperan automáticamente. La tabla `assessments` también reserva campos para `booking_status`, `booked_at`, `booking_id` y `email_outcome`, de modo que más adelante podamos medir la conversión de prediagnóstico a cita y los resultados de seguimiento.
 
