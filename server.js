@@ -4,7 +4,7 @@ import mysql from 'mysql2/promise';
 import { randomUUID, timingSafeEqual } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { calculateResult } from './src/engine.ts';
+import { calculateResult, pillarInfo } from './src/engine.ts';
 import { questions } from './src/data/questions.ts';
 
 dotenv.config();
@@ -69,6 +69,83 @@ app.get('/api/health', async (_req, res) => {
     res.status(503).json({ status: 'degraded', database: 'unavailable' });
   }
 });
+
+
+function buildEmailPresentation(result, answers = {}) {
+  const primary = result?.primary || null;
+  const secondary = result?.secondary || null;
+  const profileByAnswer = {
+    consolidated: 'Profesional con actividad consolidada en etapa de evolución',
+    time: 'Profesional cuya actividad depende en gran medida de su tiempo',
+    experience: 'Profesional con experiencia por estructurar en una oferta',
+    transition: 'Profesional en transición o exploración de una nueva dirección',
+  };
+  const coreProblemByPillar = {
+    P1: 'La oferta y el modelo comercial todavía necesitan estructura para que tu experiencia se convierta en una propuesta clara y contratable.',
+    P2: 'Tu trayectoria y tu diferencial todavía no son suficientemente visibles o comprensibles para las personas que no te conocen.',
+    P3: 'Tu comunicación necesita un sistema que conecte el conocimiento que compartes con tu oferta y con oportunidades reales.',
+    P4: 'Tu actividad está en marcha, pero la forma actual de operar puede limitar su evolución y aumentar tu dependencia del tiempo.',
+    P5: 'Hay una necesidad de infraestructura digital que debe responder a un proceso y objetivo comercial concretos.',
+  };
+  const firstActionByPillar = {
+    P1: 'Clarificar la oferta principal, su transformación, alcance, diferenciación, precio y proceso de contratación.',
+    P2: 'Definir el posicionamiento, los atributos de autoridad y los mensajes que hacen reconocible tu experiencia.',
+    P3: 'Diseñar los pilares editoriales, los formatos, la frecuencia sostenible y el recorrido del contenido hacia una conversación comercial.',
+    P4: 'Preparar la información del negocio y las decisiones que necesitas resolver para aprovechar la jornada estratégica de 8 horas.',
+    P5: 'Confirmar que el objetivo y los procesos encajan con la solución prediseñada; después reunir textos, imágenes, datos y accesos necesarios.',
+  };
+  const reframeByPillar = {
+    P1: 'No necesitas hacer más cosas a la vez. Puedes empezar por convertir tu experiencia en una oferta concreta que las personas comprendan, valoren y puedan contratar.',
+    P2: 'No necesitas convertirte en alguien distinto ni exponerte de una manera que no te represente. Necesitas hacer comprensible el valor de tu recorrido y tu criterio.',
+    P3: 'No necesitas publicar por publicar ni estar en todas las plataformas. Necesitas un sistema sostenible conectado con tu conocimiento y tu oferta.',
+    P4: 'Tu siguiente avance quizá no consista en trabajar más horas, sino en tomar decisiones sobre el modelo, las prioridades y la forma de organizar el valor que entregas.',
+    P5: 'La tecnología debe quitar fricción a un recorrido que ya tiene sentido. Primero se aclara el proceso y luego se eligen las herramientas que lo apoyan.',
+  };
+  const reflectionByPillar = {
+    P1: '¿Qué transformación principal puedes explicar con claridad y convertir en el centro de tu oferta?',
+    P2: '¿Qué parte de tu experiencia necesitarían conocer las personas adecuadas para reconocer tu diferencial?',
+    P3: '¿Qué conversación importante con tu audiencia podrías liderar si tu contenido tuviera una dirección clara?',
+    P4: 'Si tu actividad evolucionara, ¿qué parte de tu forma actual de trabajar dejaría de ser sostenible?',
+    P5: '¿Qué proceso concreto te gustaría que funcionara con menos intervención manual?',
+  };
+  const scoreByPillar = Object.fromEntries((result?.scores || []).map(item => [item.pillar, String(item.score ?? 0)]));
+  const evidence = primary ? questions
+    .filter(q => ['Q2','Q3','Q4','Q5','Q6','Q7','Q8','Q9','Q11','Q12'].includes(q.id))
+    .map(q => ({ question: q, option: q.options.find(o => o.id === answers[q.id]) }))
+    .filter(item => item.option && item.option.affinity[primary] >= 4)
+    .slice(0, 3) : [];
+  const confidenceText = result?.confidence === 'alta'
+    ? 'Hay evidencia suficiente y consistente para orientar esta primera lectura.'
+    : result?.confidence === 'media'
+      ? 'La lectura ofrece una orientación inicial; algunos aspectos deben profundizarse en la conversación.'
+      : 'La información disponible todavía es limitada. La sesión permitirá comprender mejor tu contexto antes de confirmar prioridades.';
+  return {
+    pd_profile: profileByAnswer[answers.Q1] || 'Tu situación profesional necesita una conversación más profunda',
+    pd_primary_pillar: primary || '',
+    pd_primary_name: primary ? pillarInfo[primary].name : 'Prioridad por confirmar',
+    pd_primary_description: primary ? pillarInfo[primary].description : 'Revisaremos tu contexto para identificar el primer foco de trabajo.',
+    pd_secondary_name: secondary ? pillarInfo[secondary].name : 'Una segunda prioridad se definirá al profundizar',
+    pd_secondary_description: secondary ? pillarInfo[secondary].description : 'Primero conviene confirmar la prioridad principal y el contexto.',
+    pd_core_problem: coreProblemByPillar[primary] || 'Con la información disponible todavía no es posible confirmar una prioridad.',
+    pd_first_action: firstActionByPillar[primary] || 'Profundizar en tu situación y confirmar el primer paso.',
+    pd_reframe: reframeByPillar[primary] || 'Tu resultado es un punto de partida para comprender mejor tu situación y tomar decisiones con criterio.',
+    pd_reflection: reflectionByPillar[primary] || '¿Qué necesitas comprender mejor para decidir tu siguiente paso?',
+    pd_confidence: String(result?.confidence || 'baja'),
+    pd_confidence_explanation: confidenceText,
+    pd_score_p1: scoreByPillar.P1 || '0',
+    pd_score_p2: scoreByPillar.P2 || '0',
+    pd_score_p3: scoreByPillar.P3 || '0',
+    pd_score_p4: scoreByPillar.P4 || '0',
+    pd_score_p5: scoreByPillar.P5 || '0',
+    pd_evidence_1_title: evidence[0]?.question.title || '',
+    pd_evidence_1_answer: evidence[0]?.option.label || '',
+    pd_evidence_2_title: evidence[1]?.question.title || '',
+    pd_evidence_2_answer: evidence[1]?.option.label || '',
+    pd_evidence_3_title: evidence[2]?.question.title || '',
+    pd_evidence_3_answer: evidence[2]?.option.label || '',
+    pd_result_url: '',
+  };
+}
 
 async function sendPrediagnosticWebhook({ contact, context, result, answers, answerSummary, attribution, assessmentId, resultUrl }) {
   const webhookUrl = 'https://services.leadconnectorhq.com/hooks/RhqYezimtNPKgEtNidin/webhook-trigger/F9lADPkZbk79EAm4T2h7';
@@ -184,7 +261,9 @@ async function sendPrediagnosticWebhook({ contact, context, result, answers, ans
     referrer: String(attribution?.referrer || ''),
     landingPage: String(attribution?.landingPage || ''),
     gclid: String(attribution?.gclid || ''),
-    fbclid: String(attribution?.fbclid || '')
+    fbclid: String(attribution?.fbclid || ''),
+    ...buildEmailPresentation(result, answers),
+    pd_result_url: resultUrl
   };
 
   try {
