@@ -381,7 +381,7 @@ app.post('/api/assessments', async (req, res) => {
     });
     console.info(`[CRM_SYNC] stage=completed assessment=${assessmentId} status=${ghlSync.status}`);
 
-    const resultUrl = `${String(process.env.APP_URL || 'https://app.soypatricialoaiza.com').replace(/\\/$/, '')}/resultado/${assessmentId}`;
+    const resultUrl = String(process.env.APP_URL || 'https://app.soypatricialoaiza.com').replace(/\/$/, '') + '/resultado/' + assessmentId;
     const ghlWebhook = await sendPrediagnosticWebhook({
       contact, context, result, answers, answerSummary, assessmentId, resultUrl
     });
