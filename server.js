@@ -232,7 +232,9 @@ async function syncContactToGHL({ contact, context, result, answers, answerSumma
 
     const noteData = await noteResponse.json().catch(() => ({}));
     if (!noteResponse.ok) {
-      console.error(`[CRM_SYNC] stage=note_create_failed assessment=${assessmentId} http=${noteResponse.status}`);
+      const noteError = await noteResponse.text().catch(() => '');
+      const safeNoteError = noteError.replace(/\\s+/g, ' ').slice(0, 500);
+      console.error(`[CRM_SYNC] stage=note_create_failed assessment=${assessmentId} http=${noteResponse.status} detail=${safeNoteError}`);
       return { status: 'partial', contactId, noteStatus: 'create_failed', httpStatus: noteResponse.status };
     }
 
