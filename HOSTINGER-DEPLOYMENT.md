@@ -30,7 +30,8 @@ Configurar en el panel de Node.js de Hostinger (no subir secretos a GitHub):
 1. Hacer y verificar una copia de seguridad.
 2. Ejecutar una sola vez `database/migrations/001_create_ghl_sync_jobs.sql`.
 3. Ejecutar una sola vez `database/migrations/002_add_booking_analytics_fields.sql`.
-4. No importar encima `database/schema.sql` ni repetir las migraciones: están diseñadas para la estructura antigua y no son idempotentes.
+4. Ejecutar una sola vez `database/migrations/003_add_result_token_hash.sql` para proteger el acceso a los resultados.
+5. No importar encima `database/schema.sql` ni repetir las migraciones: están diseñadas para la estructura antigua y no son idempotentes.
 
 Después, configurar las variables DB_* en la aplicación Node.js.
 
@@ -48,7 +49,7 @@ Cada envío se guarda primero en `assessments` y, dentro de la misma transacció
 ## Endpoints preparados
 - GET /api/health — verifica servidor y conexión MySQL.
 - POST /api/assessments — persiste contacto, contexto, respuestas y resultado; crea una tarea de sincronización durable y devuelve identificador único.
-- GET /api/assessments/:id — recupera el resultado asociado al identificador y expone únicamente el contexto profesional necesario para la pantalla, no datos de contacto ni consentimientos.
+- GET /api/assessments/:id?token=... — recupera el resultado solo si se presenta el token aleatorio de acceso incluido en el enlace personal. En MySQL se conserva únicamente su hash; el endpoint no expone datos de contacto ni consentimientos.
 
 ## Pendiente antes de producción
 - Confirmar que la versión desplegada del formulario React utiliza POST /api/assessments.
