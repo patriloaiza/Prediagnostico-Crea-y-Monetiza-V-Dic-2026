@@ -127,6 +127,19 @@ async function sendPrediagnosticWebhook({ contact, context, result, answers, ans
     missingEssentials: Array.isArray(result?.missingEssentials) ? result.missingEssentials : []
   };
 
+  const ghlReadableSummary = [
+    normalizedAnswers,
+    '',
+    'LECTURA ESTRATÉGICA',
+    `Prioridad: ${resultPayload.primaryPillar || 'pendiente'}`,
+    `Segunda prioridad: ${resultPayload.secondaryPillar || 'pendiente'}`,
+    `Confianza: ${resultPayload.confidenceLevel || 'pendiente'}`,
+    `Afinidad comparativa: ${scoreItems.map(item => `${item.pillar} ${item.score}`).join(' | ')}`,
+    `Afinidad directa: ${scoreItems.map(item => `${item.pillar} ${item.directScore ?? 'N/D'}`).join(' | ')}`,
+    (Array.isArray(result?.notes) ? result.notes : []).map(note => `[ ${note.severity || 'nota'} ] ${note.message || ''}`).join('\\n'),
+    result?.fit ? `REVISIÓN DE ENCAJE: ${result.fit.status || 'pendiente'}\\n${(result.fit.alerts || []).map(alert => `${alert.title}: ${alert.detail} Pregunta: ${alert.meetingQuestion}`).join('\\n')}\\n${(result.fit.pending || []).map(item => `Pendiente: ${item}`).join('\\n')}` : ''
+  ].filter(Boolean).join('\\n');
+
   const payload = {
     event: 'prediagnostico.completed',
     assessmentId,
@@ -141,7 +154,7 @@ async function sendPrediagnosticWebhook({ contact, context, result, answers, ans
     scores: JSON.stringify(scoreItems),
     resultUrl,
     bookingUrl: 'https://api.leadconnectorhq.com/widget/bookings/agenda-servicios-06578367-33f3-40ae-aa8a-94320dd27b99',
-    answerSummary: normalizedAnswers,
+    answerSummary: ghlReadableSummary,
     diagnosticSummary: [
       `Prioridad: ${resultPayload.primaryPillar || 'pendiente'}`,
       `Segunda prioridad: ${resultPayload.secondaryPillar || 'pendiente'}`,
