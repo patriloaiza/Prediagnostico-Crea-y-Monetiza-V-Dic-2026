@@ -21,6 +21,25 @@ function App() {
   const [saveError, setSaveError] = useState('')
   const [assessmentId, setAssessmentId] = useState('')
   const [crmSync, setCrmSync] = useState('')
+  const [attribution] = useState(() => {
+    const params = new URLSearchParams(window.location.search)
+    const stored = (() => { try { return JSON.parse(sessionStorage.getItem('cm_attribution') || '{}') } catch { return {} } })()
+    const referrer = document.referrer || ''
+    const referrerHost = (() => { try { return referrer ? new URL(referrer).hostname.replace(/^www\\./, '') : '' } catch { return '' } })()
+    const current = {
+      source: params.get('utm_source') || stored.source || (referrerHost ? referrerHost.split('.')[0] : 'directo'),
+      medium: params.get('utm_medium') || stored.medium || '',
+      campaign: params.get('utm_campaign') || stored.campaign || '',
+      content: params.get('utm_content') || stored.content || '',
+      term: params.get('utm_term') || stored.term || '',
+      referrer: stored.referrer || referrer,
+      landingPage: stored.landingPage || window.location.href,
+      gclid: params.get('gclid') || stored.gclid || '',
+      fbclid: params.get('fbclid') || stored.fbclid || ''
+    }
+    try { sessionStorage.setItem('cm_attribution', JSON.stringify(current)) } catch {}
+    return current
+  })
   useEffect(() => {
     const match = window.location.pathname.match(/^\/resultado\/([0-9a-f-]{36})$/i)
     if (!match) return
@@ -67,7 +86,8 @@ function App() {
               dataProcessingConsent: consent,
               whatsappConsent: consent,
               consentAcceptedAt: new Date().toISOString()
-            }
+            },
+            attribution
           })
         })
         const data = await response.json()
