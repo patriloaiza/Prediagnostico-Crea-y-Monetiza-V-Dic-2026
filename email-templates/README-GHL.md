@@ -6,8 +6,22 @@ Estas plantillas adaptan el diseño original de Claude al motor avanzado vigente
 - `prediagnostico-no-agendo.html`: resultado + invitación a reservar la sesión.
 - `prediagnostico-ya-agendo.html`: resultado + detalles de la cita y preparación.
 
-## Campos de contacto que deben existir en GHL
-Crear como campos personalizados del objeto **Contacto**, tipo **Texto / una sola línea**, usando exactamente estos nombres internos:
+## Campos de contacto ya existentes en GHL
+Reutilizar estos campos de contacto existentes (no duplicarlos):
+
+| Dato | Clave de combinación GHL |
+|---|---|
+| Pilar principal | `contact.prediagnstico__pilar_principal` |
+| Confianza | `contact.prediagnstico__nivel_de_confianza` |
+| Afinidad P1 | `contact.prediagnstico__puntaje_p1` |
+| Afinidad P2 | `contact.prediagnstico__puntaje_p2` |
+| Afinidad P3 | `contact.prediagnstico__puntaje_p3` |
+| Afinidad P4 | `contact.prediagnstico__puntaje_p4` |
+| Afinidad P5 | `contact.prediagnstico__puntaje_p5` |
+| Enlace del resultado | `contact.prediagnstico__enlace_al_resultado` |
+
+## Campos nuevos de contacto que se crearon
+Se crearon como campos del objeto **Contacto** en la subcuenta activa, usando exactamente estos nombres internos:
 
 ```
 pd_profile
