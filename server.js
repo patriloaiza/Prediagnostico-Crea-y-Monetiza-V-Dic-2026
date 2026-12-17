@@ -1,7 +1,7 @@
 import express from 'express';
 import dotenv from 'dotenv';
 import mysql from 'mysql2/promise';
-import { randomUUID, timingSafeEqual } from 'node:crypto';
+import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -393,6 +393,8 @@ app.post('/api/assessments', async (req, res) => {
   }
 
   const assessmentId = randomUUID();
+  const resultAccessToken = randomBytes(32).toString('hex');
+  const resultAccessTokenHash = createHash('sha256').update(resultAccessToken).digest('hex');
   try {
     const db = await getPool();
     const connection = await db.getConnection();
@@ -400,14 +402,15 @@ app.post('/api/assessments', async (req, res) => {
     try {
       await connection.beginTransaction();
       await connection.execute(
-        'INSERT INTO assessments (id, email, contact_json, answers_json, result_json, context_json) VALUES (?, ?, ?, ?, ?, ?)',
+        'INSERT INTO assessments (id, email, contact_json, answers_json, result_json, context_json, result_token_hash) VALUES (?, ?, ?, ?, ?, ?, ?)',
         [
           assessmentId,
           email.trim().toLowerCase(),
           JSON.stringify(contact || {}),
           JSON.stringify(answers),
           JSON.stringify(result),
-          JSON.stringify(context || {})
+          JSON.stringify(context || {}),
+          resultAccessTokenHash
         ]
       );
       const [jobResult] = await connection.execute(
@@ -436,7 +439,7 @@ app.post('/api/assessments', async (req, res) => {
 
     res.status(201).json({
       id: assessmentId,
-      resultUrl: `${process.env.APP_URL || ''}/resultado/${assessmentId}`,
+      resultUrl: `${process.env.APP_URL || ''}/resultado/${assessmentId}?token=${resultAccessToken}`,
       crmSync: ghlSync.status,
       database: 'saved'
     });
@@ -482,11 +485,18 @@ app.get('/api/assessments/:id', async (req, res) => {
   }
   try {
     const db = await getPool();
+    const suppliedToken = typeof req.query.token === 'string' ? req.query.token : '';
+    if (!/^[a-f0-9]{64}$/i.test(suppliedToken)) return res.status(404).json({ error: 'Assessment not found.' });
+    const suppliedHash = createHash('sha256').update(suppliedToken).digest();
     const [rows] = await db.execute(
-      'SELECT id, answers_json, result_json, context_json, created_at FROM assessments WHERE id = ? LIMIT 1',
+      'SELECT id, answers_json, result_json, context_json, created_at, result_token_hash FROM assessments WHERE id = ? LIMIT 1',
       [req.params.id]
     );
-    if (!rows.length) return res.status(404).json({ error: 'Assessment not found.' });
+    if (!rows.length || !rows[0].result_token_hash) return res.status(404).json({ error: 'Assessment not found.' });
+    const storedHash = Buffer.from(String(rows[0].result_token_hash), 'hex');
+    if (storedHash.length !== suppliedHash.length || !timingSafeEqual(storedHash, suppliedHash)) {
+      return res.status(404).json({ error: 'Assessment not found.' });
+    }
     const storedContext = typeof rows[0].context_json === 'string'
       ? JSON.parse(rows[0].context_json)
       : (rows[0].context_json || {});
