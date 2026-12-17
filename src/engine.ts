@@ -86,7 +86,7 @@ export function assessConsultingFit(
       'La persona puede estar interpretando CREA Y MONETIZA como un curso. La oferta que se está evaluando es consultoría estratégica y, cuando corresponde, implementación prediseñada.',
       '¿Busca aprender de forma autónoma o necesita resolver una situación concreta con acompañamiento estratégico?')
   }
-  if (context.serviceExpectation === 'unsure' || !context.serviceExpectation) {
+  if (context.serviceExpectation === 'unsure') {
     pending.push('Aclarar qué tipo de acompañamiento espera y explicarle las diferencias entre consultoría conjunta e implementación prediseñada.')
   } else if (context.serviceExpectation === 'p5_implementation' && primary !== 'P5') {
     addAlert('P5_EXPECTATION_MISMATCH', 'amber', 'Expectativa tecnológica distinta de la prioridad detectada',
@@ -102,7 +102,7 @@ export function assessConsultingFit(
     addAlert('COMMISSION_ONLY_PROPOSAL', 'red', 'Propuesta de pago exclusivamente por comisiones',
       'La propuesta descrita consiste en realizar el trabajo y cobrar después según las ventas. Esta modalidad no corresponde a tus condiciones habituales, pero conviene confirmar si es una exigencia firme o una forma imprecisa de plantear la alianza.',
       '¿Estaría dispuesta a contratar un proyecto con alcance, honorarios y condiciones de pago definidos, sin depender de comisiones futuras?')
-  } else if (!context.paymentModel || context.paymentModel === 'unsure') {
+  } else if (context.paymentModel === 'unsure') {
     pending.push('Confirmar si acepta contratar un proyecto con alcance y honorarios definidos.')
   }
 
@@ -110,7 +110,7 @@ export function assessConsultingFit(
     addAlert('GUARANTEED_RESULTS_EXPECTATION', 'red', 'Expectativa de resultados garantizados',
       'La persona espera garantías de ventas, ingresos, seguidores o viralidad. Puede ser necesario explicar qué resultados dependen de la estrategia y cuáles no se pueden garantizar.',
       '¿Comprende que la consultoría entrega estrategia y activos acordados, pero no garantiza cifras de ventas, ingresos, seguidores ni viralidad?')
-  } else if (!context.outcomeExpectation || context.outcomeExpectation === 'unsure') {
+  } else if (context.outcomeExpectation === 'unsure') {
     pending.push('Alinear expectativas sobre resultados, responsabilidades y límites de la consultoría.')
   }
 
@@ -118,7 +118,7 @@ export function assessConsultingFit(
     addAlert('SECTOR_SCOPE_REVIEW', 'red', 'Actividad que requiere revisión de alcance',
       'La actividad declarada podría estar dentro de los ámbitos excluidos. No debe tomarse una decisión automática solo con esta respuesta; requiere confirmar la actividad específica antes de aceptar el proyecto.',
       '¿Cuál es exactamente el producto, servicio o actividad que desea promover?')
-  } else if (!context.sectorFit || context.sectorFit === 'unsure') {
+  } else if (context.sectorFit === 'unsure') {
     pending.push('Precisar el sector y la actividad concreta antes de confirmar el alcance.')
   }
 
@@ -130,7 +130,7 @@ export function assessConsultingFit(
     addAlert('AI_CAUTION', 'amber', 'Temor o cautela frente a la IA',
       'La persona expresa dudas, pero podría explorar su uso gradual. No es una incompatibilidad automática.',
       '¿Qué le preocupa de la IA y qué uso pequeño y controlado estaría dispuesta a probar?')
-  } else if (!context.aiReadiness || context.aiReadiness === 'unsure') {
+  } else if (context.aiReadiness === 'unsure') {
     pending.push('Explorar qué conoce, qué le preocupa y qué disposición tiene frente al uso de IA.')
   }
 
@@ -142,7 +142,7 @@ export function assessConsultingFit(
     addAlert('LIMITED_IMPLEMENTATION_CAPACITY', 'amber', 'Capacidad limitada para implementar',
       'La persona muestra disposición, pero anticipa limitaciones de tiempo o capacidad. Conviene ajustar el alcance y las tareas.',
       '¿Cuánto tiempo puede dedicar realmente al proyecto y qué tareas puede asumir?')
-  } else if (!context.implementationCommitment || context.implementationCommitment === 'unsure') {
+  } else if (context.implementationCommitment === 'unsure') {
     pending.push('Aclarar el compromiso para tomar decisiones, entregar insumos y ejecutar las tareas acordadas.')
   }
 
@@ -154,7 +154,7 @@ export function assessConsultingFit(
     addAlert('LIMITED_BUDGET', 'amber', 'Presupuesto limitado',
       'La persona desea invertir poco. Conviene conocer el presupuesto real y comparar si existe un alcance viable, sin reducir artificialmente el trabajo necesario.',
       '¿Qué presupuesto tiene previsto y qué alcance espera cubrir con esa inversión?')
-  } else if (!context.budgetReadiness || context.budgetReadiness === 'unsure') {
+  } else if (context.budgetReadiness === 'unsure') {
     pending.push('Confirmar la disponibilidad de inversión para un proyecto con alcance y honorarios definidos.')
   }
 
@@ -166,7 +166,7 @@ export function assessConsultingFit(
     addAlert('PUBLIC_VISIBILITY_HESITATION', 'amber', 'Resistencia a la visibilidad pública',
       'El objetivo declarado puede requerir visibilidad, pero la persona no desea mostrar públicamente su marca o experiencia.',
       '¿Aceptaría formas de visibilidad compatibles con sus límites, como contenidos escritos, marca de empresa o colaboraciones?')
-  } else if (!context.visibilityPreference || context.visibilityPreference === 'unsure') {
+  } else if (context.visibilityPreference === 'unsure') {
     pending.push('Aclarar qué nivel de visibilidad desea y qué formatos puede sostener.')
   }
 
