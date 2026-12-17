@@ -17,6 +17,7 @@ function App() {
   const [context, setContext] = useState({ name: '', email: '', phoneCountryCode: '+57', whatsapp: '', whatsappConsent: false, profession: '', audience: '', businessModel: '', clientSituation: '', brand: '', role: '' })
   const [contextError, setContextError] = useState('')
   const [consent, setConsent] = useState(false)
+  const [whatsappConsent, setWhatsappConsent] = useState(false)
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState('')
   const [assessmentId, setAssessmentId] = useState('')
@@ -24,7 +25,9 @@ function App() {
   useEffect(() => {
     const match = window.location.pathname.match(/^\/resultado\/([0-9a-f-]{36})$/i)
     if (!match) return
-    fetch(`/api/assessments/${match[1]}`)
+    const resultToken = new URLSearchParams(window.location.search).get('token')
+    if (!resultToken) { setSaveError('El enlace de resultados no es válido o está incompleto.'); return }
+    fetch(`/api/assessments/${match[1]}?token=${encodeURIComponent(resultToken)}`)
       .then(async response => {
         const data = await response.json()
         if (!response.ok) throw new Error(data.error || 'No fue posible recuperar la evaluación.')
@@ -65,7 +68,7 @@ function App() {
             context: {
               ...context,
               dataProcessingConsent: consent,
-              whatsappConsent: consent,
+              whatsappConsent,
               consentAcceptedAt: new Date().toISOString()
             }
           })
@@ -409,7 +412,8 @@ function App() {
       </div>
       {contextError && <p className="context-error">{contextError}</p>}
       <div className="question-nav"><button className="button secondary" onClick={()=>setStep(-2)}><ArrowLeft size={16}/> Anterior</button><button className="button primary" onClick={()=>{if(!context.name.trim()||!context.email.trim()||!context.whatsapp.trim()||!context.profession.trim()||!context.audience.trim()||!context.businessModel||!context.clientSituation){setContextError('Completa nombre, correo, WhatsApp, profesión, a quién ayudas, modelo comercial y situación con clientes para continuar.');return} if(!isValidEmail(context.email)){setContextError('Revisa el formato del correo electrónico.');return} if(!isValidPhone(context.whatsapp)){setContextError('Revisa el número de WhatsApp. Incluye entre 7 y 15 dígitos, sin el indicativo de país.');return} if(!consent){setContextError('Debes autorizar el tratamiento de tus datos para guardar y generar tu evaluación.');return} setContextError('');setStep(0)}}>Continuar a las 14 preguntas <ArrowRight size={16}/></button></div>
-      <label className="consent-row"><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)}/> Autorizo el tratamiento de mis datos y acepto recibir comunicaciones relacionadas con este prediagnóstico y la gestión de mi cita por correo electrónico y/o WhatsApp. Puedo retirar mi autorización cuando lo desee.</label>
+      <label className="consent-row"><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)}/> Autorizo el tratamiento de mis datos personales para guardar mis respuestas, elaborar mi prediagnóstico y gestionar la entrega de sus resultados. He leído la política de tratamiento de datos.</label>
+      <label className="consent-row"><input type="checkbox" checked={whatsappConsent} onChange={e=>setWhatsappConsent(e.target.checked)}/> Autorizo recibir por WhatsApp comunicaciones relacionadas con este prediagnóstico y la gestión de mi cita. Esta autorización es opcional y puedo retirarla cuando lo desee.</label>
     </section> : <section className="questionnaire">
       <div className="progress-meta"><span>PREGUNTA {step + 1} DE {questions.length}</span><span>{Math.round((answeredCount / questions.length) * 100)}% completado</span></div>
       <div className="progress-track"><div className="progress-fill" style={{ width: ((step + 1) / questions.length * 100) + '%' }}/></div>
