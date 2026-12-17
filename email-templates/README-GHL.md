@@ -21,11 +21,10 @@ Reutilizar estos campos de contacto existentes (no duplicarlos):
 | Enlace del resultado | `contact.prediagnstico__enlace_al_resultado` |
 
 ## Campos nuevos de contacto que se crearon
-Se crearon como campos del objeto **Contacto** en la subcuenta activa, usando exactamente estos nombres internos:
+Se crearon en el objeto **Contacto** de la subcuenta activa. Sus claves de combinación son exactamente `contact.<nombre>`:
 
 ```
 pd_profile
-pd_primary_pillar
 pd_primary_name
 pd_primary_description
 pd_secondary_name
@@ -34,25 +33,10 @@ pd_core_problem
 pd_first_action
 pd_reframe
 pd_reflection
-pd_confidence
 pd_confidence_explanation
-pd_score_p1
-pd_score_p2
-pd_score_p3
-pd_score_p4
-pd_score_p5
-pd_result_url
 ```
 
-Los siguientes seis campos son opcionales para una futura sección de evidencias; no se usan en estas dos versiones:
-```
-pd_evidence_1_title
-pd_evidence_1_answer
-pd_evidence_2_title
-pd_evidence_2_answer
-pd_evidence_3_title
-pd_evidence_3_answer
-```
+Los campos de pilar principal, confianza y cinco afinidades ya existían, por lo que no se duplicaron. El backend envía además propiedades de compatibilidad `pd_primary_pillar`, `pd_confidence`, `pd_score_p1`–`pd_score_p5` y `pd_result_url`; deben mapearse a los campos existentes indicados arriba, no crear campos duplicados.
 
 ## Valores y datos de cita
 - Crear el Custom Value `link_agenda` con la URL del calendario.
@@ -60,7 +44,7 @@ pd_evidence_3_answer
 - Los campos existentes `contact.first_name` se reutilizan.
 
 ## Mapeo del webhook
-El backend envía los campos `pd_*` como propiedades planas en el payload del Inbound Webhook. En el workflow que recibe el prediagnóstico, la acción **Create/Update Contact** debe mapear cada propiedad `pd_*` al campo de contacto con el mismo nombre. La nota interna puede seguir guardando el resumen técnico completo; no debe usarse como cuerpo del correo.
+El backend envía los campos `pd_*` como propiedades planas en el payload del Inbound Webhook. En el workflow que recibe el prediagnóstico, la acción **Create/Update Contact** debe mapear `pd_profile`, `pd_primary_name`, `pd_primary_description`, `pd_secondary_name`, `pd_secondary_description`, `pd_core_problem`, `pd_first_action`, `pd_reframe` y `pd_confidence_explanation` a sus campos homónimos. Mapear `primaryPillar` a Pilar principal, `confidence` a Nivel de confianza, `pd_score_p1`–`pd_score_p5` a los cinco campos de puntaje existentes y `resultUrl`/`pd_result_url` al enlace del resultado. La nota interna puede seguir guardando el resumen técnico completo; no debe usarse como cuerpo del correo.
 
 ## Automatizaciones recomendadas
 1. **Resultado sin cita:** el workflow que recibe el webhook crea/actualiza el contacto y guarda la nota. Después de que los campos estén actualizados, espera 24 horas y comprueba si existe una cita. Si no existe, envía `prediagnostico-no-agendo.html`. Si ya existe, termina sin enviar este correo.
@@ -71,7 +55,7 @@ Así una persona que agenda en cualquier momento no recibe el recordatorio de no
 ## Validación antes de activar
 - Enviar pruebas solo a una dirección interna.
 - Verificar que no queden llaves `{{...}}` sin resolver.
-- Confirmar que las cinco barras se dibujan con los porcentajes recibidos (0–100).
+- Confirmar que las cinco barras se dibujan con los porcentajes de afinidad recibidos (0–100).
 - Confirmar que la plantilla A muestra fecha, hora, zona horaria y enlaces de calendario/reprogramación.
 - Revisar en Gmail móvil y escritorio. Algunos clientes de correo no reproducen animaciones; las barras estáticas son deliberadas.
 - No presentar los porcentajes como madurez, capacidad o potencial: son afinidad relativa con cada pilar.
