@@ -13,7 +13,8 @@ CREATE TABLE IF NOT EXISTS assessments (
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   INDEX idx_assessments_email (email),
-  INDEX idx_assessments_created_at (created_at)
+  INDEX idx_assessments_created_at (created_at),
+  INDEX idx_assessments_booking_status (booking_status)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 
