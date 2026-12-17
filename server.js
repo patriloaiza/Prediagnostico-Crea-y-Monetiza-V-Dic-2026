@@ -84,6 +84,34 @@ async function sendPrediagnosticWebhook({ contact, context, result, answers, ans
       }).join('\n')
     : buildReadableAnswerSummary(answers).join('\n')
 
+  const completedAt = new Date().toISOString();
+  const scoreItems = Array.isArray(result?.scores) ? result.scores : [];
+  const scoreByPillar = Object.fromEntries(scoreItems.map(item => [String(item?.pillar || '').toUpperCase(), item?.score ?? '']));
+  const resultSummary = normalizedAnswers;
+  const contextPayload = {
+    audience: context?.audience || '',
+    businessModel: context?.businessModel || '',
+    clientSituation: context?.clientSituation || '',
+    profession: context?.profession || '',
+    brand: context?.brand || '',
+    role: context?.role || '',
+    name: context?.name || '',
+    email: context?.email || ''
+  };
+  const resultPayload = {
+    primaryPillar: String(result?.primary || ''),
+    secondaryPillar: String(result?.secondary || ''),
+    confidenceLevel: String(result?.confidence || ''),
+    summary: resultSummary,
+    scores: {
+      P1: scoreByPillar.P1 ?? '',
+      P2: scoreByPillar.P2 ?? '',
+      P3: scoreByPillar.P3 ?? '',
+      P4: scoreByPillar.P4 ?? '',
+      P5: scoreByPillar.P5 ?? ''
+    }
+  };
+
   const payload = {
     event: 'prediagnostico.completed',
     assessmentId,
@@ -92,15 +120,17 @@ async function sendPrediagnosticWebhook({ contact, context, result, answers, ans
     firstName: nameParts[0] || 'Contacto',
     lastName: nameParts.slice(1).join(' '),
     fullName,
-    primaryPillar: String(result?.primary || ''),
-    secondaryPillar: String(result?.secondary || ''),
-    confidence: String(result?.confidence || ''),
-    scores: JSON.stringify(result?.scores || []),
+    primaryPillar: resultPayload.primaryPillar,
+    secondaryPillar: resultPayload.secondaryPillar,
+    confidence: resultPayload.confidenceLevel,
+    scores: JSON.stringify(scoreItems),
     resultUrl,
     bookingUrl: 'https://api.leadconnectorhq.com/widget/bookings/agenda-servicios-06578367-33f3-40ae-aa8a-94320dd27b99',
     answerSummary: normalizedAnswers,
-    context: JSON.stringify(context || {}),
-    completedAt: new Date().toISOString()
+    context: contextPayload,
+    result: resultPayload,
+    submittedAt: completedAt,
+    completedAt
   };
 
   try {
