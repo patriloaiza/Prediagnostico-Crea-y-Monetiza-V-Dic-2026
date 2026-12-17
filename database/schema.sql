@@ -5,7 +5,13 @@ CREATE TABLE IF NOT EXISTS assessments (
   answers_json JSON NOT NULL,
   result_json JSON NOT NULL,
   context_json JSON NULL,
+  booking_status ENUM('pending', 'booked', 'not_booked') NOT NULL DEFAULT 'pending',
+  booked_at DATETIME NULL DEFAULT NULL,
+  booking_id VARCHAR(100) NULL,
+  booking_source VARCHAR(50) NULL,
+  email_outcome ENUM('pending', 'booking_confirmation', 'no_booking_result', 'failed') NOT NULL DEFAULT 'pending',
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   INDEX idx_assessments_email (email),
   INDEX idx_assessments_created_at (created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
