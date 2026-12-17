@@ -136,9 +136,9 @@ async function sendPrediagnosticWebhook({ contact, context, result, answers, ans
     `Confianza: ${resultPayload.confidenceLevel || 'pendiente'}`,
     `Afinidad comparativa: ${scoreItems.map(item => `${item.pillar} ${item.score}`).join(' | ')}`,
     `Afinidad directa: ${scoreItems.map(item => `${item.pillar} ${item.directScore ?? 'N/D'}`).join(' | ')}`,
-    (Array.isArray(result?.notes) ? result.notes : []).map(note => `[ ${note.severity || 'nota'} ] ${note.message || ''}`).join('\\n'),
-    result?.fit ? `REVISIÓN DE ENCAJE: ${result.fit.status || 'pendiente'}\\n${(result.fit.alerts || []).map(alert => `${alert.title}: ${alert.detail} Pregunta: ${alert.meetingQuestion}`).join('\\n')}\\n${(result.fit.pending || []).map(item => `Pendiente: ${item}`).join('\\n')}` : ''
-  ].filter(Boolean).join('\\n');
+    (Array.isArray(result?.notes) ? result.notes : []).map(note => `[ ${note.severity || 'nota'} ] ${note.message || ''}`).join('\n'),
+    result?.fit ? `REVISIÓN DE ENCAJE: ${result.fit.status || 'pendiente'}\n${(result.fit.alerts || []).map(alert => `${alert.title}: ${alert.detail} Pregunta: ${alert.meetingQuestion}`).join('\n')}\n${(result.fit.pending || []).map(item => `Pendiente: ${item}`).join('\n')}` : ''
+  ].filter(Boolean).join('\n');
 
   const payload = {
     event: 'prediagnostico.completed',
@@ -161,14 +161,14 @@ async function sendPrediagnosticWebhook({ contact, context, result, answers, ans
       `Confianza: ${resultPayload.confidenceLevel || 'pendiente'}`,
       `Afinidad comparativa: ${scoreItems.map(item => `${item.pillar} ${item.score}`).join(' | ')}`,
       `Afinidad directa: ${scoreItems.map(item => `${item.pillar} ${item.directScore ?? 'N/D'}`).join(' | ')}`
-    ].join('\\n'),
-    notesSummary: (Array.isArray(result?.notes) ? result.notes : []).map(note => `[${note.severity || 'nota'}] ${note.message || ''}`).join('\\n'),
+    ].join('\n'),
+    notesSummary: (Array.isArray(result?.notes) ? result.notes : []).map(note => `[${note.severity || 'nota'}] ${note.message || ''}`).join('\n'),
     fitSummary: result?.fit && typeof result.fit === 'object'
       ? [
           `Estado: ${result.fit.status || 'pendiente'}`,
           ...(Array.isArray(result.fit.alerts) ? result.fit.alerts.map(alert => `${alert.level || 'info'} · ${alert.title || ''}: ${alert.detail || ''} Pregunta: ${alert.meetingQuestion || ''}`) : []),
           ...(Array.isArray(result.fit.pending) ? result.fit.pending.map(item => `Pendiente: ${item}`) : [])
-        ].join('\\n')
+        ].join('\n')
       : '',
     context: contextPayload,
     result: resultPayload,
