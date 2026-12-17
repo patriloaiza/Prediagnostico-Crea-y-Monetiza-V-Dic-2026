@@ -4,7 +4,7 @@ import { questions } from './data/questions'
 import { calculateResult, pillarInfo } from './engine'
 import type { Answers, PillarId } from './types'
 
-const optionLabel = (questionId: string, answerId: string) =>
+const optionLabel = (questionId: string, answerId?: string) =>
   questions.find(q => q.id === questionId)?.options.find(o => o.id === answerId)?.label ?? ''
 
 const isValidEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)
