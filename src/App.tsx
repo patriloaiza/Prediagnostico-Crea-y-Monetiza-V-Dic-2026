@@ -56,7 +56,7 @@ function App() {
       .catch(error => setSaveError(error instanceof Error ? error.message : 'No fue posible recuperar la evaluación.'))
   }, [])
   const bookingUrl = (import.meta as any).env?.VITE_BOOKING_URL || 'https://api.leadconnectorhq.com/widget/bookings/agenda-servicios-06578367-33f3-40ae-aa8a-94320dd27b99'
-  const result = useMemo(() => calculateResult(questions, answers, { ...context, clientSituation: ({ 'Aún no tengo clientes de pago': 'none', 'Clientes esporádicos o irregulares': 'irregular', 'Clientes de manera recurrente': 'recurring', 'Tengo demanda, pero mi capacidad es limitada': 'demand_limited', 'Estoy en transición o redefiniendo mi actividad': 'transition' } as Record<string,string>)[context.clientSituation] || context.clientSituation, businessModel: context.businessModel === 'Aún no comercializo una oferta' ? 'none' : context.businessModel }), [answers])
+  const result = useMemo(() => calculateResult(questions, answers, { ...context, clientSituation: ({ 'Aún no tengo clientes de pago': 'none', 'Clientes esporádicos o irregulares': 'irregular', 'Clientes de manera recurrente': 'recurring', 'Tengo demanda, pero mi capacidad es limitada': 'demand_limited', 'Estoy en transición o redefiniendo mi actividad': 'transition' } as Record<string,string>)[context.clientSituation] || context.clientSituation, businessModel: context.businessModel === 'Aún no comercializo una oferta' ? 'none' : context.businessModel }), [answers, context])
   const answeredCount = Object.keys(answers).length
   const current = questions[step]
   const selected = current ? answers[current.id] : undefined
