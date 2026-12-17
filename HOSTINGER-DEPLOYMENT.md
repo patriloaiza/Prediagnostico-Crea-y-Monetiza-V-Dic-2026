@@ -21,10 +21,11 @@ Configurar en el panel de Node.js de Hostinger (no subir secretos a GitHub):
 1. Crear una base MySQL y un usuario en Hostinger.
 2. En una base nueva, importar `database/schema.sql` desde phpMyAdmin.
 3. En una base existente que ya tenga `assessments`, ejecutar una sola vez `database/migrations/001_create_ghl_sync_jobs.sql`.
-4. Configurar las variables DB_* en la aplicación Node.js.
+4. Ejecutar una sola vez `database/migrations/002_add_booking_analytics_fields.sql` para registrar reservas y resultados de correo.
+5. Configurar las variables DB_* en la aplicación Node.js.
 5. No eliminar ni recrear `assessments`: contiene el historial de evaluaciones.
 
-Cada envío se guarda primero en `assessments` y, dentro de la misma transacción, se crea una tarea en `ghl_sync_jobs`. Si GHL falla, la evaluación no se pierde: la tarea queda pendiente y el servidor reintenta con espera incremental. Las tareas interrumpidas por un reinicio se recuperan automáticamente.
+Cada envío se guarda primero en `assessments` y, dentro de la misma transacción, se crea una tarea en `ghl_sync_jobs`. Si GHL falla, la evaluación no se pierde: la tarea queda pendiente y el servidor reintenta con espera incremental. Las tareas interrumpidas por un reinicio se recuperan automáticamente. La tabla `assessments` también reserva campos para `booking_status`, `booked_at`, `booking_id` y `email_outcome`, de modo que más adelante podamos medir la conversión de prediagnóstico a cita y los resultados de seguimiento.
 
 ## Aplicación
 - Subdominio: app.soypatricialoaiza.com
