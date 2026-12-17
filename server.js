@@ -96,7 +96,16 @@ async function sendPrediagnosticWebhook({ contact, context, result, answers, ans
     brand: context?.brand || '',
     role: context?.role || '',
     name: context?.name || '',
-    email: context?.email || ''
+    email: context?.email || '',
+    expertiseBase: context?.expertiseBase || '',
+    serviceExpectation: context?.serviceExpectation || '',
+    paymentModel: context?.paymentModel || '',
+    outcomeExpectation: context?.outcomeExpectation || '',
+    sectorFit: context?.sectorFit || '',
+    aiReadiness: context?.aiReadiness || '',
+    implementationCommitment: context?.implementationCommitment || '',
+    budgetReadiness: context?.budgetReadiness || '',
+    visibilityPreference: context?.visibilityPreference || ''
   };
   const resultPayload = {
     primaryPillar: String(result?.primary || ''),
@@ -109,7 +118,13 @@ async function sendPrediagnosticWebhook({ contact, context, result, answers, ans
       P3: scoreByPillar.P3 ?? '',
       P4: scoreByPillar.P4 ?? '',
       P5: scoreByPillar.P5 ?? ''
-    }
+    },
+    directScores: Object.fromEntries(scoreItems.map(item => [String(item?.pillar || '').toUpperCase(), item?.directScore ?? ''])),
+    notes: Array.isArray(result?.notes) ? result.notes : [],
+    fit: result?.fit && typeof result.fit === 'object' ? result.fit : null,
+    answeredWeight: result?.answeredWeight ?? null,
+    totalWeight: result?.totalWeight ?? null,
+    missingEssentials: Array.isArray(result?.missingEssentials) ? result.missingEssentials : []
   };
 
   const payload = {
