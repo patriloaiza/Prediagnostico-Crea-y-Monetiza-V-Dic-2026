@@ -1,7 +1,7 @@
 # Despliegue en Hostinger — Prediagnóstico CREA Y MONETIZA
 
 ## Estado
-Esta rama prepara el servidor Express y la persistencia MySQL. Aún no debe publicarse como sistema de captación hasta integrar el formulario del frontend con la API, probar el flujo completo y configurar GHL.
+Esta rama contiene la aplicación React, el servidor Express, persistencia MySQL y una cola durable para sincronización con GHL. Es una rama de preparación: no desplegar hasta aplicar las migraciones y completar pruebas integrales.
 
 ## Variables de entorno del servidor
 Configurar en el panel de Node.js de Hostinger (no subir secretos a GitHub):
@@ -23,7 +23,7 @@ Configurar en el panel de Node.js de Hostinger (no subir secretos a GitHub):
 3. En una base existente que ya tenga `assessments`, ejecutar una sola vez `database/migrations/001_create_ghl_sync_jobs.sql`.
 4. Ejecutar una sola vez `database/migrations/002_add_booking_analytics_fields.sql` para registrar reservas y resultados de correo.
 5. Configurar las variables DB_* en la aplicación Node.js.
-5. No eliminar ni recrear `assessments`: contiene el historial de evaluaciones.
+6. No eliminar ni recrear `assessments`: contiene el historial de evaluaciones.
 
 Cada envío se guarda primero en `assessments` y, dentro de la misma transacción, se crea una tarea en `ghl_sync_jobs`. Si GHL falla, la evaluación no se pierde: la tarea queda pendiente y el servidor reintenta con espera incremental. Las tareas interrumpidas por un reinicio se recuperan automáticamente. La tabla `assessments` también reserva campos para `booking_status`, `booked_at`, `booking_id` y `email_outcome`, de modo que más adelante podamos medir la conversión de prediagnóstico a cita y los resultados de seguimiento.
 
@@ -40,8 +40,8 @@ Cada envío se guarda primero en `assessments` y, dentro de la misma transacció
 - GET /api/assessments/:id — recupera el resultado asociado al identificador.
 
 ## Pendiente antes de producción
-- Conectar el formulario React a POST /api/assessments.
-- Implementar vista de resultado por identificador.
+- Confirmar que la versión desplegada del formulario React utiliza POST /api/assessments.
+- Confirmar la vista de resultado por identificador.
 - Validar consentimiento y política de tratamiento de datos personales.
 - Configurar GHL_PRIVATE_INTEGRATION_TOKEN y GHL_LOCATION_ID en Hostinger; el servidor hace upsert del contacto y crea/actualiza una nota idempotente identificada por el ID de evaluación. La cola reintenta si GHL no responde o devuelve un error.
 - Probar con datos ficticios y confirmar `database: saved` y `crmSync: synced`. Verificar también que un fallo simulado en GHL deje la evaluación en MySQL y la tarea pendiente para reintento.
