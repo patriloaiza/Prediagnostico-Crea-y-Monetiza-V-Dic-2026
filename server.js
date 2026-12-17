@@ -298,7 +298,7 @@ async function sendPrediagnosticWebhook({ contact, context, result, answers, ans
     ? answerSummary.map((item, index) => {
         if (typeof item === 'string') return `${index + 1}. ${item}`;
         return `${index + 1}. ${item?.question || ''}: ${item?.answer || ''}`;
-      }).join('\\n')
+      }).join('\n')
     : buildReadableAnswerSummary(answers).join('\n')
 
   const payload = {
