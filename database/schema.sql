@@ -5,6 +5,7 @@ CREATE TABLE IF NOT EXISTS assessments (
   answers_json JSON NOT NULL,
   result_json JSON NOT NULL,
   context_json JSON NULL,
+  result_token_hash CHAR(64) NULL,
   booking_status ENUM('pending', 'booked', 'not_booked') NOT NULL DEFAULT 'pending',
   booked_at DATETIME NULL DEFAULT NULL,
   booking_id VARCHAR(100) NULL,
