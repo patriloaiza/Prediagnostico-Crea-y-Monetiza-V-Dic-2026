@@ -83,7 +83,8 @@ async function syncContactToGHL({ contact, context, result, answers, answerSumma
   const tags = [
     'prediagnostico-crea-y-monetiza',
     `pilar-principal-${String(primary).toLowerCase()}`,
-    `pilar-secundario-${String(secondary).toLowerCase()}`
+    `pilar-secundario-${String(secondary).toLowerCase()}`,
+    ...(context?.whatsappConsent === true ? ['prediagnostico-whatsapp-consent'] : [])
   ];
 
   const payload = {
@@ -439,7 +440,7 @@ app.post('/api/assessments', async (req, res) => {
 
     res.status(201).json({
       id: assessmentId,
-      resultUrl: `${process.env.APP_URL || ''}/resultado/${assessmentId}?token=${resultAccessToken}`,
+      resultUrl: `${process.env.APP_URL || ''}/resultado/${assessmentId}#token=${resultAccessToken}`,
       crmSync: ghlSync.status,
       database: 'saved'
     });
@@ -485,7 +486,8 @@ app.get('/api/assessments/:id', async (req, res) => {
   }
   try {
     const db = await getPool();
-    const suppliedToken = typeof req.query.token === 'string' ? req.query.token : '';
+    const authorization = String(req.get('authorization') || '');
+    const suppliedToken = authorization.startsWith('Bearer ') ? authorization.slice(7).trim() : '';
     if (!/^[a-f0-9]{64}$/i.test(suppliedToken)) return res.status(404).json({ error: 'Assessment not found.' });
     const suppliedHash = createHash('sha256').update(suppliedToken).digest();
     const [rows] = await db.execute(
