@@ -6,6 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { calculateResult, pillarInfo } from './src/engine.ts';
 import { questions } from './src/data/questions.ts';
+import { buildDiagnosticDashboard } from './src/email-dashboard.ts';
 
 dotenv.config();
 const app = express();
@@ -263,6 +264,7 @@ async function sendPrediagnosticWebhook({ contact, context, result, answers, ans
     gclid: String(attribution?.gclid || ''),
     fbclid: String(attribution?.fbclid || ''),
     ...buildEmailPresentation(result, answers),
+    ...buildDiagnosticDashboard(result, answers),
     pd_result_url: resultUrl
   };
 
