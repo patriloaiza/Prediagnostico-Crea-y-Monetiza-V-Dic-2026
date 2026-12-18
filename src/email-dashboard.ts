@@ -21,7 +21,7 @@ const rules: Partial<Record<PillarId, Record<string, Record<string, InsightRule>
       long: { title: 'Explicación demasiado compleja de la oferta', meaning: 'La propuesta requiere demasiada explicación para que se comprenda lo que incluye.', action: 'Simplificar la promesa, los entregables, el alcance y la forma de contratación.', status: 'detectado' },
     },
     Q4: {
-      none: { title: 'Validación comercial pendiente', meaning: 'No reportas personas que hayan pagado por tus servicios en los últimos seis meses.', action: 'Comprobar la demanda, la claridad de la oferta y el proceso para convertir interés en contratación.', status: 'detectado' },
+      none: { title: 'Validación comercial pendiente', meaning: 'No registras clientes de pago por tus servicios en los últimos seis meses.', action: 'Comprobar la demanda, la claridad de la oferta y el proceso para convertir interés en contratación.', status: 'detectado' },
       few: { title: 'Validación comercial inicial', meaning: 'Has tenido entre una y dos personas pagadoras en los últimos seis meses.', action: 'Identificar qué facilitó esas contrataciones y qué necesita repetirse o ajustarse.', status: 'por_validar' },
       transition: { title: 'Oferta principal por definir', meaning: 'Estás en transición o todavía no tienes una oferta principal.', action: 'Precisar qué servicio o producto será el centro de tu siguiente etapa profesional.', status: 'detectado' },
     },
