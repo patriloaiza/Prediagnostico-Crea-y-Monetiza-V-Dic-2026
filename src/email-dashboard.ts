@@ -1,6 +1,6 @@
 import type { Answers, AssessmentResult, PillarId } from './types'
-import { questions } from './data/questions'
-import { pillarInfo } from './engine'
+import { questions } from './data/questions.ts'
+import { pillarInfo } from './engine.ts'
 
 type InsightRule = {
   title: string
