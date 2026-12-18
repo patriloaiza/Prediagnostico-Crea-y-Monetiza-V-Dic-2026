@@ -55,7 +55,17 @@ function App() {
       })
       .catch(error => setSaveError(error instanceof Error ? error.message : 'No fue posible recuperar la evaluación.'))
   }, [])
-  const bookingUrl = (import.meta as any).env?.VITE_BOOKING_URL || 'https://api.leadconnectorhq.com/widget/bookings/agenda-servicios-06578367-33f3-40ae-aa8a-94320dd27b99'
+  const bookingUrl = 'https://api.leadgame.co/widget/booking/3ya7YlOOep2NslS9RZ4c'
+  const bookingHref = (() => {
+    const nameParts = context.name.trim().split(/\\s+/).filter(Boolean)
+    const url = new URL(bookingUrl)
+    url.searchParams.set('first_name', nameParts[0] || '')
+    url.searchParams.set('last_name', nameParts.slice(1).join(' '))
+    url.searchParams.set('phone', `${context.phoneCountryCode}${context.whatsapp.replace(/\\D/g, '')}`)
+    url.searchParams.set('email', context.email.trim())
+    if (assessmentId) url.searchParams.set('assessmentId', assessmentId)
+    return url.toString()
+  })()
   const result = useMemo(() => calculateResult(questions, answers, { ...context, clientSituation: ({ 'Aún no tengo clientes de pago': 'none', 'Clientes esporádicos o irregulares': 'irregular', 'Clientes de manera recurrente': 'recurring', 'Tengo demanda, pero mi capacidad es limitada': 'demand_limited', 'Estoy en transición o redefiniendo mi actividad': 'transition' } as Record<string,string>)[context.clientSituation] || context.clientSituation, businessModel: context.businessModel === 'Aún no comercializo una oferta' ? 'none' : context.businessModel }), [answers, context])
   const answeredCount = Object.keys(answers).length
   const current = questions[step]
@@ -381,7 +391,7 @@ function App() {
           <h2>No tienes que resolverlo todo por tu cuenta.</h2>
           <p>En una sesión gratuita de claridad revisaremos tu situación, contrastaremos esta lectura y definiremos una prioridad concreta para tu siguiente etapa profesional.</p>
           <ul><li>Comprenderemos el principal obstáculo que necesitas resolver.</li><li>Revisaremos si la recomendación corresponde a tu realidad.</li><li>Te llevarás una orientación sobre el primer paso que puedes dar.</li></ul>
-          {bookingUrl ? <a className="button primary booking-button" href={bookingUrl} target="_blank" rel="noreferrer">AGENDAR MI SESIÓN GRATUITA DE CLARIDAD <ArrowRight size={17}/></a> : <div className="booking-pending">El enlace de agenda se habilitará cuando conectemos tu calendario. En esta versión de prueba no se realizan reservas.</div>}
+          {bookingUrl ? <a className="button primary booking-button" href={bookingHref} target="_blank" rel="noreferrer">AGENDAR MI SESIÓN GRATUITA DE CLARIDAD <ArrowRight size={17}/></a> : <div className="booking-pending">El enlace de agenda se habilitará cuando conectemos tu calendario. En esta versión de prueba no se realizan reservas.</div>}
           <p className="cta-reassurance">Conversación gratuita y sin compromiso de contratación.</p>
         </section>
         <section className="closing">
