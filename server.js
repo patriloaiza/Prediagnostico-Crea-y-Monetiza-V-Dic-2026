@@ -232,7 +232,7 @@ async function sendPrediagnosticWebhook({ contact, context, result, answers, ans
     confidence: resultPayload.confidenceLevel,
     scores: JSON.stringify(scoreItems),
     resultUrl,
-    bookingUrl: 'https://api.leadconnectorhq.com/widget/bookings/agenda-servicios-06578367-33f3-40ae-aa8a-94320dd27b99',
+    bookingUrl: 'https://api.leadgame.co/widget/booking/3ya7YlOOep2NslS9RZ4c',
     answerSummary: ghlReadableSummary,
     diagnosticSummary: [
       `Prioridad: ${resultPayload.primaryPillar || 'pendiente'}`,
