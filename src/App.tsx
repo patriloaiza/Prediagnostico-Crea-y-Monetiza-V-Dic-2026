@@ -57,11 +57,11 @@ function App() {
   }, [])
   const bookingUrl = 'https://api.leadgame.co/widget/booking/3ya7YlOOep2NslS9RZ4c'
   const bookingHref = (() => {
-    const nameParts = context.name.trim().split(/\\s+/).filter(Boolean)
+    const nameParts = context.name.trim().split(/\s+/).filter(Boolean)
     const url = new URL(bookingUrl)
     url.searchParams.set('first_name', nameParts[0] || '')
     url.searchParams.set('last_name', nameParts.slice(1).join(' '))
-    url.searchParams.set('phone', `${context.phoneCountryCode}${context.whatsapp.replace(/\\D/g, '')}`)
+    url.searchParams.set('phone', `${context.phoneCountryCode}${context.whatsapp.replace(/\D/g, '')}`)
     url.searchParams.set('email', context.email.trim())
     if (assessmentId) url.searchParams.set('assessmentId', assessmentId)
     return url.toString()
