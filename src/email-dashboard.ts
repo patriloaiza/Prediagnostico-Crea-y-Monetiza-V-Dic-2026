@@ -160,14 +160,14 @@ function buildPillarItems(pillar: PillarId | null, answers: Answers) {
 export function buildDiagnosticDashboard(result: AssessmentResult, answers: Answers) {
   const primary = result.primary
   const secondary = result.secondary
-  const confidenceText = result.confidence === 'alta'
+  const profileByAnswer: Record<string, string> = {\n    consolidated: 'Tienes una actividad profesional consolidada y estás explorando cómo evolucionarla.',\n    time: 'Tu actividad profesional depende en gran medida de tu tiempo y participación directa.',\n    experience: 'Tienes experiencia profesional que todavía puedes convertir en una oferta más clara.',\n    transition: 'Estás en transición o explorando una nueva dirección profesional.',\n    other: 'Tu situación profesional necesita contexto adicional para comprender el punto de partida.',\n  }\n  const confidenceText = result.confidence === 'alta'
     ? 'Las respuestas ofrecen señales consistentes para esta lectura inicial.'
     : result.confidence === 'media'
       ? 'Esta lectura orienta las prioridades; algunos aspectos deben profundizarse en la sesión.'
       : 'La información disponible es limitada. Las prioridades se contrastarán contigo antes de confirmarlas.'
 
   return {
-    pd_dashboard_profile: result.primary ? pillarInfo[result.primary].description : 'Tu punto de partida requiere una conversación más profunda.',
+    pd_dashboard_profile: profileByAnswer[String(answers.Q1 || '')] || 'Tu punto de partida requiere una conversación más profunda.',
     pd_dashboard_confidence: result.confidence,
     pd_dashboard_confidence_text: confidenceText,
     pd_dashboard_primary_name: primary ? pillarInfo[primary].name : 'Prioridad por confirmar',
