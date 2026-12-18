@@ -9,7 +9,7 @@ type InsightRule = {
   status: 'detectado' | 'por_validar'
 }
 
-const rules: Partial<Record<PillarId, Record<string, InsightRule>>> = {
+const rules: Partial<Record<PillarId, Record<string, Record<string, InsightRule>>>> = {
   P1: {
     Q2: {
       undefined: { title: 'Oferta profesional sin estructurar', meaning: 'Tus conocimientos e ideas todavía no están organizados en una oferta concreta.', action: 'Definir a quién ayudas, qué problema resuelves, qué transformación propones y qué incluye el servicio.', status: 'detectado' },
