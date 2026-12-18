@@ -150,7 +150,7 @@ function buildPillarItems(pillar: PillarId | null, answers: Answers) {
       meaning: 'Las respuestas disponibles no permiten afirmar una brecha concreta adicional en esta área.',
       action: 'Contrastar tu contexto y decidir si este aspecto debe formar parte de tu ruta de transformación.',
       status: 'por_validar',
-      evidence: '',
+      evidence: 'Pendiente de contrastar en la sesión.',
       sourceQuestion: '',
     })
   }
