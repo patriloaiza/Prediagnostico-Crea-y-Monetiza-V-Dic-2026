@@ -143,7 +143,18 @@ function buildPillarItems(pillar: PillarId | null, answers: Answers) {
       sourceQuestion: questionId,
     }]
   })
-  return items.slice(0, 3)
+  const selected = items.slice(0, 3)
+  while (selected.length < 3) {
+    selected.push({
+      title: 'Aspecto por validar en la sesión',
+      meaning: 'Las respuestas disponibles no permiten afirmar una brecha concreta adicional en esta área.',
+      action: 'Contrastar tu contexto y decidir si este aspecto debe formar parte de tu ruta de transformación.',
+      status: 'por_validar',
+      evidence: '',
+      sourceQuestion: '',
+    })
+  }
+  return selected
 }
 
 export function buildDiagnosticDashboard(result: AssessmentResult, answers: Answers) {
