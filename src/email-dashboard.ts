@@ -181,6 +181,20 @@ export function buildDiagnosticDashboard(result: AssessmentResult, answers: Answ
     pd_dashboard_secondary_name: secondary ? pillarInfo[secondary].name : 'Segunda prioridad por confirmar',
     pd_dashboard_primary_intro: primary ? pillarInfo[primary].description : 'Revisaremos tu contexto para identificar el primer foco.',
     pd_dashboard_secondary_intro: secondary ? pillarInfo[secondary].description : 'La sesión permitirá confirmar si esta área debe formar parte de la ruta.',
+    pd_dashboard_transformation: primary ? ({
+      P1: 'Contar con una oferta clara, priorizada y coherente con el valor de tu experiencia.',
+      P2: 'Comunicar con claridad tu experiencia, enfoque y diferencial profesional.',
+      P3: 'Construir un sistema de contenido alineado con tu posicionamiento y tus objetivos.',
+      P4: 'Ordenar el recorrido desde el primer contacto hasta la contratación y la entrega.',
+      P5: 'Conectar los activos y herramientas digitales alrededor de procesos definidos.',
+    } as Record<PillarId, string>)[primary] : 'Definir una dirección de trabajo coherente con tu contexto y tus objetivos.',
+    pd_dashboard_if_no_action: primary ? ({
+      P1: 'La oferta puede seguir siendo difícil de explicar, priorizar y validar comercialmente.',
+      P2: 'Tu experiencia puede continuar siendo menos visible o diferenciada de lo que deseas.',
+      P3: 'La comunicación puede mantenerse dispersa y depender de esfuerzos aislados.',
+      P4: 'El recorrido comercial puede seguir teniendo fricciones y depender de acciones manuales.',
+      P5: 'Las herramientas pueden continuar desconectadas de los procesos que deberían apoyar.',
+    } as Record<PillarId, string>)[primary] : 'Podrías seguir invirtiendo esfuerzos sin una prioridad suficientemente definida.',
     ...Object.fromEntries([1, 2, 3].flatMap(index => {
       const item = buildPillarItems(primary, answers)[index - 1]
       return [
