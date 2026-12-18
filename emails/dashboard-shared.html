@@ -1,0 +1,85 @@
+<!-- COMPONENTE COMPARTIDO: dashboard de prediagnóstico CREA Y MONETIZA.
+     Insertar en las plantillas A y B. Los campos pd_dashboard_* deben mapearse en GHL.
+     Solo tablas y estilos inline para compatibilidad con clientes de correo. -->
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;border-collapse:collapse;font-family:Arial,Helvetica,sans-serif;color:#141414;">
+  <tr>
+    <td style="padding:8px 0 18px 0;">
+      <div style="font-size:11px;line-height:16px;letter-spacing:1.5px;font-weight:bold;color:#E40714;text-transform:uppercase;">Tu mapa de transformación</div>
+      <div style="font-size:23px;line-height:29px;font-weight:700;color:#141414;padding-top:6px;">Esto es lo que tu prediagnóstico nos ayuda a ver</div>
+      <div style="font-size:14px;line-height:21px;color:#333333;padding-top:8px;">{{contact.pd_dashboard_profile}} La lectura es inicial: contrastaremos las señales contigo antes de confirmar las prioridades.</div>
+    </td>
+  </tr>
+  <tr>
+    <td style="background:#141414;padding:17px 18px;border-top:4px solid #E40714;">
+      <div style="font-size:10px;line-height:15px;letter-spacing:1px;color:#FFFFFF;text-transform:uppercase;font-weight:bold;">Prioridad principal</div>
+      <div style="font-size:19px;line-height:24px;color:#FFFFFF;font-weight:bold;padding-top:4px;">{{contact.pd_dashboard_primary_name}}</div>
+      <div style="font-size:13px;line-height:19px;color:#FFFFFF;padding-top:6px;">{{contact.pd_dashboard_primary_intro}}</div>
+    </td>
+  </tr>
+  <tr><td style="padding:12px 0 4px 0;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;">
+      <tr><td style="padding:12px 13px;border:1px solid #DDDDDD;border-left:4px solid #E40714;">
+        <div style="font-size:10px;line-height:15px;font-weight:bold;color:#E40714;text-transform:uppercase;">Aspecto 01 · {{contact.pd_dashboard_primary_item_1_status}}</div>
+        <div style="font-size:15px;line-height:20px;font-weight:bold;color:#141414;padding-top:4px;">{{contact.pd_dashboard_primary_item_1_title}}</div>
+        <div style="font-size:13px;line-height:19px;color:#333333;padding-top:5px;">{{contact.pd_dashboard_primary_item_1_meaning}}</div>
+        <div style="font-size:12px;line-height:18px;color:#141414;padding-top:7px;"><b>Qué trabajar:</b> {{contact.pd_dashboard_primary_item_1_action}}</div>
+        <div style="font-size:11px;line-height:16px;color:#555555;padding-top:7px;"><b>Señal de tus respuestas:</b> {{contact.pd_dashboard_primary_item_1_evidence}}</div>
+      </td></tr>
+      <tr><td height="8" style="height:8px;font-size:1px;line-height:1px;">&nbsp;</td></tr>
+      <tr><td style="padding:12px 13px;border:1px solid #DDDDDD;border-left:4px solid #E40714;">
+        <div style="font-size:10px;line-height:15px;font-weight:bold;color:#E40714;text-transform:uppercase;">Aspecto 02 · {{contact.pd_dashboard_primary_item_2_status}}</div>
+        <div style="font-size:15px;line-height:20px;font-weight:bold;color:#141414;padding-top:4px;">{{contact.pd_dashboard_primary_item_2_title}}</div>
+        <div style="font-size:13px;line-height:19px;color:#333333;padding-top:5px;">{{contact.pd_dashboard_primary_item_2_meaning}}</div>
+        <div style="font-size:12px;line-height:18px;color:#141414;padding-top:7px;"><b>Qué trabajar:</b> {{contact.pd_dashboard_primary_item_2_action}}</div>
+        <div style="font-size:11px;line-height:16px;color:#555555;padding-top:7px;"><b>Señal de tus respuestas:</b> {{contact.pd_dashboard_primary_item_2_evidence}}</div>
+      </td></tr>
+      <tr><td height="8" style="height:8px;font-size:1px;line-height:1px;">&nbsp;</td></tr>
+      <tr><td style="padding:12px 13px;border:1px solid #DDDDDD;border-left:4px solid #E40714;">
+        <div style="font-size:10px;line-height:15px;font-weight:bold;color:#E40714;text-transform:uppercase;">Aspecto 03 · {{contact.pd_dashboard_primary_item_3_status}}</div>
+        <div style="font-size:15px;line-height:20px;font-weight:bold;color:#141414;padding-top:4px;">{{contact.pd_dashboard_primary_item_3_title}}</div>
+        <div style="font-size:13px;line-height:19px;color:#333333;padding-top:5px;">{{contact.pd_dashboard_primary_item_3_meaning}}</div>
+        <div style="font-size:12px;line-height:18px;color:#141414;padding-top:7px;"><b>Qué trabajar:</b> {{contact.pd_dashboard_primary_item_3_action}}</div>
+        <div style="font-size:11px;line-height:16px;color:#555555;padding-top:7px;"><b>Señal de tus respuestas:</b> {{contact.pd_dashboard_primary_item_3_evidence}}</div>
+      </td></tr>
+    </table>
+  </td></tr>
+  <tr><td style="padding:18px 0 0 0;">
+    <div style="font-size:10px;line-height:15px;letter-spacing:1px;color:#E40714;text-transform:uppercase;font-weight:bold;">Área complementaria</div>
+    <div style="font-size:18px;line-height:24px;color:#141414;font-weight:bold;padding-top:4px;">{{contact.pd_dashboard_secondary_name}}</div>
+    <div style="font-size:13px;line-height:19px;color:#333333;padding-top:5px;">{{contact.pd_dashboard_secondary_intro}}</div>
+  </td></tr>
+  <tr><td style="padding:10px 0 0 0;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;">
+      <tr><td style="padding:12px 13px;background:#F4F4F4;border-left:3px solid #777777;">
+        <div style="font-size:10px;line-height:15px;font-weight:bold;color:#444444;text-transform:uppercase;">Aspecto 01 · {{contact.pd_dashboard_secondary_item_1_status}}</div>
+        <div style="font-size:14px;line-height:20px;font-weight:bold;color:#141414;padding-top:4px;">{{contact.pd_dashboard_secondary_item_1_title}}</div>
+        <div style="font-size:13px;line-height:19px;color:#333333;padding-top:5px;">{{contact.pd_dashboard_secondary_item_1_meaning}}</div>
+        <div style="font-size:12px;line-height:18px;color:#141414;padding-top:7px;"><b>Qué trabajar:</b> {{contact.pd_dashboard_secondary_item_1_action}}</div>
+        <div style="font-size:11px;line-height:16px;color:#555555;padding-top:7px;"><b>Señal de tus respuestas:</b> {{contact.pd_dashboard_secondary_item_1_evidence}}</div>
+      </td></tr>
+      <tr><td height="7" style="height:7px;font-size:1px;line-height:1px;">&nbsp;</td></tr>
+      <tr><td style="padding:12px 13px;background:#F4F4F4;border-left:3px solid #777777;">
+        <div style="font-size:10px;line-height:15px;font-weight:bold;color:#444444;text-transform:uppercase;">Aspecto 02 · {{contact.pd_dashboard_secondary_item_2_status}}</div>
+        <div style="font-size:14px;line-height:20px;font-weight:bold;color:#141414;padding-top:4px;">{{contact.pd_dashboard_secondary_item_2_title}}</div>
+        <div style="font-size:13px;line-height:19px;color:#333333;padding-top:5px;">{{contact.pd_dashboard_secondary_item_2_meaning}}</div>
+        <div style="font-size:12px;line-height:18px;color:#141414;padding-top:7px;"><b>Qué trabajar:</b> {{contact.pd_dashboard_secondary_item_2_action}}</div>
+        <div style="font-size:11px;line-height:16px;color:#555555;padding-top:7px;"><b>Señal de tus respuestas:</b> {{contact.pd_dashboard_secondary_item_2_evidence}}</div>
+      </td></tr>
+      <tr><td height="7" style="height:7px;font-size:1px;line-height:1px;">&nbsp;</td></tr>
+      <tr><td style="padding:12px 13px;background:#F4F4F4;border-left:3px solid #777777;">
+        <div style="font-size:10px;line-height:15px;font-weight:bold;color:#444444;text-transform:uppercase;">Aspecto 03 · {{contact.pd_dashboard_secondary_item_3_status}}</div>
+        <div style="font-size:14px;line-height:20px;font-weight:bold;color:#141414;padding-top:4px;">{{contact.pd_dashboard_secondary_item_3_title}}</div>
+        <div style="font-size:13px;line-height:19px;color:#333333;padding-top:5px;">{{contact.pd_dashboard_secondary_item_3_meaning}}</div>
+        <div style="font-size:12px;line-height:18px;color:#141414;padding-top:7px;"><b>Qué trabajar:</b> {{contact.pd_dashboard_secondary_item_3_action}}</div>
+        <div style="font-size:11px;line-height:16px;color:#555555;padding-top:7px;"><b>Señal de tus respuestas:</b> {{contact.pd_dashboard_secondary_item_3_evidence}}</div>
+      </td></tr>
+    </table>
+  </td></tr>
+  <tr><td style="padding:18px;background:#141414;border-top:4px solid #E40714;">
+    <div style="font-size:10px;line-height:15px;letter-spacing:1px;color:#FFFFFF;font-weight:bold;text-transform:uppercase;">La transformación que buscas</div>
+    <div style="font-size:16px;line-height:22px;color:#FFFFFF;font-weight:bold;padding-top:5px;">{{contact.pd_dashboard_transformation}}</div>
+    <div style="font-size:13px;line-height:20px;color:#FFFFFF;padding-top:12px;"><b>Si no atiendes estas señales:</b> {{contact.pd_dashboard_if_no_action}}</div>
+    <div style="font-size:11px;line-height:17px;color:#DDDDDD;padding-top:10px;">Nivel de confianza de esta lectura: {{contact.pd_dashboard_confidence}}. {{contact.pd_dashboard_confidence_text}}</div>
+  </td></tr>
+  <tr><td style="padding:13px 0 4px 0;font-size:11px;line-height:17px;color:#555555;">Esta es una lectura inicial basada en tus respuestas, no un diagnóstico definitivo. En la sesión contrastaremos estos hallazgos con tu contexto y definiremos qué atender primero.</td></tr>
+</table>
