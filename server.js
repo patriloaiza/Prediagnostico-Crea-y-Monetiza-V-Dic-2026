@@ -379,6 +379,80 @@ app.get('/api/assessments/:id', async (req, res) => {
   }
 });
 
+
+app.get('/api/appointment-confirmation', async (req, res) => {
+  const assessmentId = String(req.query.assessmentId || '');
+  if (!/^[0-9a-f-]{36}$/i.test(assessmentId)) {
+    return res.status(400).json({ error: 'Invalid assessment reference.' });
+  }
+
+  const token = process.env.GHL_PRIVATE_INTEGRATION_TOKEN;
+  const locationId = process.env.GHL_LOCATION_ID;
+  if (!token || !locationId) {
+    console.error('[APPOINTMENT_CONFIRMATION] status=not_configured');
+    return res.status(503).json({ error: 'Appointment details are temporarily unavailable.' });
+  }
+
+  try {
+    const db = await getPool();
+    const [rows] = await db.execute(
+      'SELECT email FROM assessments WHERE id = ? LIMIT 1',
+      [assessmentId]
+    );
+    if (!rows.length) return res.status(404).json({ error: 'Assessment not found.' });
+
+    const headers = {
+      Authorization: `Bearer ${token}`,
+      Version: '2021-07-28',
+      Accept: 'application/json'
+    };
+    const lookupUrl = new URL('https://services.leadconnectorhq.com/contacts/lookup');
+    lookupUrl.searchParams.set('email', String(rows[0].email).trim().toLowerCase());
+    const lookupResponse = await fetch(lookupUrl, { headers, signal: AbortSignal.timeout(10000) });
+    if (!lookupResponse.ok) {
+      console.error(`[APPOINTMENT_CONFIRMATION] stage=contact_lookup_failed http=${lookupResponse.status}`);
+      return res.status(502).json({ error: 'Appointment details are temporarily unavailable.' });
+    }
+    const lookup = await lookupResponse.json();
+    const contacts = Array.isArray(lookup.contacts) ? lookup.contacts : [];
+    const contact = contacts.find(item => item.locationId === locationId) || contacts[0];
+    if (!contact?.id) return res.status(404).json({ error: 'No matching contact found.' });
+
+    const appointmentsUrl = new URL(`https://services.leadconnectorhq.com/contacts/${encodeURIComponent(contact.id)}/appointments`);
+    const appointmentsResponse = await fetch(appointmentsUrl, { headers, signal: AbortSignal.timeout(10000) });
+    if (!appointmentsResponse.ok) {
+      console.error(`[APPOINTMENT_CONFIRMATION] stage=appointments_failed http=${appointmentsResponse.status}`);
+      return res.status(502).json({ error: 'Appointment details are temporarily unavailable.' });
+    }
+    const appointmentData = await appointmentsResponse.json();
+    const events = Array.isArray(appointmentData.events) ? appointmentData.events : [];
+    const confirmed = events
+      .filter(event => !event.deleted && String(event.appointmentStatus || event.appoinmentStatus || event.status || '').toLowerCase() === 'confirmed')
+      .sort((a, b) => new Date(a.startTime) - new Date(b.startTime));
+    const appointment = confirmed[0];
+    if (!appointment) return res.status(404).json({ error: 'No confirmed appointment found.' });
+
+    const start = new Date(String(appointment.startTime).replace(' ', 'T') + (String(appointment.startTime).endsWith('Z') ? '' : '-05:00'));
+    const end = new Date(String(appointment.endTime).replace(' ', 'T') + (String(appointment.endTime).endsWith('Z') ? '' : '-05:00'));
+    const formatterDate = new Intl.DateTimeFormat('es-CO', { timeZone: 'America/Bogota', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    const formatterTime = new Intl.DateTimeFormat('es-CO', { timeZone: 'America/Bogota', hour: 'numeric', minute: '2-digit', hour12: true });
+    const meetingUrl = /^https:\/\//i.test(String(appointment.address || '')) ? String(appointment.address) : '';
+
+    res.set('Cache-Control', 'no-store');
+    return res.json({
+      firstName: String(contact.firstName || '').trim(),
+      date: formatterDate.format(start),
+      time: `${formatterTime.format(start)} – ${formatterTime.format(end)}`,
+      timezone: 'Hora de Colombia',
+      meetingUrl,
+      durationMinutes: Math.max(0, Math.round((end - start) / 60000))
+    });
+  } catch (error) {
+    console.error(`[APPOINTMENT_CONFIRMATION] status=error type=${error?.name || 'Error'}`);
+    return res.status(503).json({ error: 'Appointment details are temporarily unavailable.' });
+  }
+});
+
 app.use(express.static(path.join(__dirname, 'dist')));
 app.get('*', (req, res, next) => {
   if (req.path.startsWith('/api/')) return next();
