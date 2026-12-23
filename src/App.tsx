@@ -55,7 +55,7 @@ function App() {
       })
       .catch(error => setSaveError(error instanceof Error ? error.message : 'No fue posible recuperar la evaluación.'))
   }, [])
-  const bookingUrl = 'https://api.leadgame.co/widget/booking/3ya7YlOOep2NslS9RZ4c'
+  const bookingUrl = 'https://agenda.soypatricialoaiza.com/calendly'
   const bookingHref = (() => {
     const nameParts = context.name.trim().split(/\s+/).filter(Boolean)
     const url = new URL(bookingUrl)
@@ -418,7 +418,7 @@ function App() {
         <div><span className="point-icon"><Sparkles size={20}/></span><div><strong>Una lectura psicológica y estratégica</strong><p>Reconoceremos posibles patrones, barreras y oportunidades sin etiquetarte.</p></div></div>
         <div><span className="point-icon"><Check size={20}/></span><div><strong>Una ruta de solución priorizada</strong><p>Comprenderás qué trabajar primero y qué puede venir después.</p></div></div>
       </div>
-      <div className="privacy-note">Al completar el ejercicio, tus respuestas y datos de contacto se enviarán al servidor para guardar tu evaluación y registrar tu contacto y resultado en GoHighLevel.</div>
+      <div className="privacy-note">Responde con honestidad y descubre tu ruta de solución personalizada al instante. Una evaluación asistida por IA y respaldada por años de experiencia en consultoría estratégica te ayudará a identificar qué necesitas resolver y por dónde comenzar.</div>
       <button className="button primary start" onClick={() => setStep(-1)}>Comenzar mi reflexión <ArrowRight size={17}/></button>
     </section> : step === -1 ? <section className="context-form">
       <div className="question-kicker">PASO INICIAL · DATOS BÁSICOS DE TU ACTIVIDAD</div>
