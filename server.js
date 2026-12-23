@@ -458,6 +458,9 @@ app.get('/api/appointment-confirmation', async (req, res) => {
       time: `${formatterTime.format(start)} – ${formatterTime.format(end)}`,
       timezone: 'Hora de Colombia',
       meetingUrl,
+      startDateTime: start.toISOString(),
+      endDateTime: end.toISOString(),
+      eventTitle: String(appointment.title || 'Sesión de Diagnóstico | Patricia Loaiza'),
       durationMinutes: Math.max(0, Math.round((end - start) / 60000))
     });
   } catch (error) {
