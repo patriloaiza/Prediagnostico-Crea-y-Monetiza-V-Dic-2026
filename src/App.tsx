@@ -15,7 +15,7 @@ function App() {
   const [showResults, setShowResults] = useState(false)
   const [context, setContext] = useState({ name: '', email: '', profession: '', audience: '', businessModel: '', clientSituation: '', brand: '', role: '' })
   const [contextError, setContextError] = useState('')
-  const bookingUrl = (import.meta as any).env?.VITE_BOOKING_URL ?? ''
+  const bookingUrl = (import.meta as any).env?.VITE_BOOKING_URL || 'https://agenda.soypatricialoaiza.com/calendly'
   const result = useMemo(() => calculateResult(questions, answers), [answers])
   const answeredCount = Object.keys(answers).length
   const current = questions[step]
