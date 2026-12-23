@@ -418,7 +418,7 @@ app.get('/api/appointment-confirmation', async (req, res) => {
     const lookupUrl = new URL('https://services.leadconnectorhq.com/contacts/lookup');
     lookupUrl.searchParams.set('email', String(rows[0].email).trim().toLowerCase());
     const lookupResponse = await fetch(lookupUrl, {
-      headers: { ...headers, Version: '2021-07-28' },
+      headers: { ...headers, Version: 'v3' },
       signal: AbortSignal.timeout(10000)
     });
     if (!lookupResponse.ok) {
