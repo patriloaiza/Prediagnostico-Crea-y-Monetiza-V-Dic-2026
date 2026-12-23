@@ -323,7 +323,7 @@ function App() {
         <div><span className="point-icon"><Sparkles size={20}/></span><div><strong>Una lectura psicológica y estratégica</strong><p>Reconoceremos posibles patrones, barreras y oportunidades sin etiquetarte.</p></div></div>
         <div><span className="point-icon"><Check size={20}/></span><div><strong>Una ruta de solución priorizada</strong><p>Comprenderás qué trabajar primero y qué puede venir después.</p></div></div>
       </div>
-      <div className="privacy-note">Versión de prueba: tus respuestas se procesan en esta sesión del navegador. No se envían a GHL, no se envían correos y no se guardan en un servidor.</div>
+      <div className="privacy-note">Responde con honestidad y descubre tu ruta de solución personalizada al instante. Una evaluación asistida por IA y respaldada por años de experiencia en consultoría estratégica te ayudará a identificar qué necesitas resolver y por dónde comenzar.</div>
       <button className="button primary start" onClick={() => setStep(-1)}>Comenzar mi reflexión <ArrowRight size={17}/></button>
     </section> : step === -1 ? <section className="context-form">
       <div className="question-kicker">PASO INICIAL · CONTEXTO PROFESIONAL Y COMERCIAL</div>
