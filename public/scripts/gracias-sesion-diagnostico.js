@@ -9,6 +9,11 @@
   var meetEl = document.getElementById('ty-meet');
   var meetFallbackEl = document.getElementById('ty-meet-fallback');
 
+  // Ensure hidden attributes override component display styles.
+  var hiddenStyle = document.createElement('style');
+  hiddenStyle.textContent = '[hidden]{display:none!important}';
+  document.head.appendChild(hiddenStyle);
+
   if (!assessmentId || !/^[0-9a-f-]{36}$/i.test(assessmentId)) {
     console.warn('[THANK_YOU] Missing or invalid assessment reference.');
     return;
