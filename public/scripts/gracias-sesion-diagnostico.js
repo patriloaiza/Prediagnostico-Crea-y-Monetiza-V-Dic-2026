@@ -32,7 +32,7 @@
 
   function addCalendarActions(data) {
     if (!data.startDateTime || !data.endDateTime) return;
-    var anchor = document.querySelector('.ty-calendar-note') || meetFallbackEl;
+    var anchor = document.querySelector('.ty-confirmation-card') || document.querySelector('.ty-confirmation') || document.body;
     if (!anchor || document.getElementById('ty-calendar-actions')) return;
 
     var title = data.eventTitle || 'Sesión de Diagnóstico | Patricia Loaiza';
@@ -117,7 +117,12 @@
     wrap.appendChild(google);
     wrap.appendChild(outlook);
     wrap.appendChild(icsButton);
-    anchor.insertAdjacentElement('afterend', wrap);
+    var meetingBlock = meetEl && meetEl.closest('.ty-detail');
+    if (meetingBlock && meetingBlock.parentNode) {
+      meetingBlock.insertAdjacentElement('afterend', wrap);
+    } else {
+      anchor.appendChild(wrap);
+    }
   }
 
   fetch('https://app.soypatricialoaiza.com/api/appointment-confirmation?assessmentId=' + encodeURIComponent(assessmentId), {
