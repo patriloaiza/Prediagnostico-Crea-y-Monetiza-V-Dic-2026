@@ -380,7 +380,16 @@ app.get('/api/assessments/:id', async (req, res) => {
 });
 
 
+app.options('/api/appointment-confirmation', (req, res) => {
+  res.set('Access-Control-Allow-Origin', 'https://agenda.soypatricialoaiza.com');
+  res.set('Access-Control-Allow-Methods', 'GET, OPTIONS');
+  res.set('Access-Control-Allow-Headers', 'Accept');
+  return res.sendStatus(204);
+});
+
 app.get('/api/appointment-confirmation', async (req, res) => {
+  res.set('Access-Control-Allow-Origin', 'https://agenda.soypatricialoaiza.com');
+  res.set('Vary', 'Origin');
   const assessmentId = String(req.query.assessmentId || '');
   if (!/^[0-9a-f-]{36}$/i.test(assessmentId)) {
     return res.status(400).json({ error: 'Invalid assessment reference.' });
