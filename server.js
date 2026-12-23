@@ -469,6 +469,12 @@ app.get('/api/appointment-confirmation', async (req, res) => {
   }
 });
 
+app.use('/scripts', (req, res, next) => {
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+  res.setHeader('Pragma', 'no-cache');
+  res.setHeader('Expires', '0');
+  next();
+});
 app.use(express.static(path.join(__dirname, 'dist')));
 app.get('*', (req, res, next) => {
   if (req.path.startsWith('/api/')) return next();
